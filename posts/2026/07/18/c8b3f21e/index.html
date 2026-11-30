@@ -1,286 +1,20 @@
-<!DOCTYPE html>
-<html lang="zh-CN">
-<head>
-  <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width">
-<meta name="theme-color" content="#222" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#222" media="(prefers-color-scheme: dark)"><meta name="generator" content="Hexo 7.3.0">
-
-  <link rel="apple-touch-icon" sizes="180x180" href="/images/siteicon/apple-touch-icon.png">
-  <link rel="icon" type="image/png" sizes="32x32" href="/images/siteic%20%20on/favicon-32x32.png">
-  <link rel="icon" type="image/png" sizes="16x16" href="/images/siteicon/favicon-16x16.png">
-  <link rel="mask-icon" href="/images/siteicon/safari-pinned-tab.svg" color="#222">
-
-<link rel="stylesheet" href="/css/main.css">
-
-
-
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" integrity="sha256-dABdfBfUoC8vJUBOwGVdm8L9qlMWaHTIfXt+7GnZCIo=" crossorigin="anonymous">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/3.1.1/animate.min.css" integrity="sha256-PR7ttpcvz8qrF57fur/yAx1qXMFJeJFiA6pSzWi0OIE=" crossorigin="anonymous">
-
-<script class="next-config" data-name="main" type="application/json">{"hostname":"dejinlu.cn","root":"/","images":"/images","scheme":"Mist","darkmode":true,"version":"8.22.0","exturl":false,"sidebar":{"position":"right","width_expanded":320,"width_dual_column":240,"display":"post","padding":18,"offset":12,"width":300},"copycode":{"enable":true,"style":"mac"},"fold":{"enable":false,"height":500},"bookmark":{"enable":false,"color":"#222","save":"auto"},"mediumzoom":false,"lazyload":false,"pangu":false,"comments":{"style":"tabs","active":null,"storage":true,"lazyload":false,"nav":null},"stickytabs":false,"motion":{"enable":true,"async":false,"duration":200,"transition":{"menu_item":"fadeInDown","post_block":"fadeIn","post_header":"fadeInDown","post_body":"fadeInDown","coll_header":"fadeInLeft","sidebar":"fadeInUp"}},"prism":false,"i18n":{"placeholder":"搜索...","empty":"没有找到任何搜索结果：${query}","hits_time":"找到 ${hits} 个搜索结果（用时 ${time} 毫秒）","hits":"找到 ${hits} 个搜索结果"},"path":"/search.xml","localsearch":{"enable":true,"top_n_per_article":1,"unescape":false,"preload":false,"trigger":"auto"}}</script><script src="/js/config.js"></script>
-
-    <meta name="description" content="「单台 VPS 部署 API」系列下篇：在 Ubuntu VPS 上用 Docker Compose 运行 API 和 PostgreSQL，配置 Nginx，并申请和续期 Let&#39;s Encrypt 证书。">
-<meta property="og:type" content="article">
-<meta property="og:title" content="单台 VPS 部署 API（下）：拉取镜像、PostgreSQL、Nginx 与 HTTPS">
-<meta property="og:url" content="https://dejinlu.cn/posts/2026/07/18/c8b3f21e/index.html">
-<meta property="og:site_name" content="D&amp;JのZONE">
-<meta property="og:description" content="「单台 VPS 部署 API」系列下篇：在 Ubuntu VPS 上用 Docker Compose 运行 API 和 PostgreSQL，配置 Nginx，并申请和续期 Let&#39;s Encrypt 证书。">
-<meta property="og:locale" content="zh_CN">
-<meta property="article:published_time" content="2026-07-18T04:08:03.000Z">
-<meta property="article:modified_time" content="2026-09-25T06:34:34.361Z">
-<meta property="article:author" content="D&amp;J">
-<meta property="article:tag" content="Docker">
-<meta property="article:tag" content="DevOps">
-<meta property="article:tag" content="Nginx">
-<meta property="article:tag" content="HTTPS">
-<meta name="twitter:card" content="summary">
-
-
-<link rel="canonical" href="https://dejinlu.cn/posts/2026/07/18/c8b3f21e/">
-
-
-<script class="next-config" data-name="page" type="application/json">{"sidebar":"","isHome":false,"isPost":true,"lang":"zh-CN","comments":true,"permalink":"https://dejinlu.cn/posts/2026/07/18/c8b3f21e/","path":"posts/2026/07/18/c8b3f21e/","title":"单台 VPS 部署 API（下）：拉取镜像、PostgreSQL、Nginx 与 HTTPS"}</script>
-
-<script class="next-config" data-name="calendar" type="application/json">""</script>
-<title>单台 VPS 部署 API（下）：拉取镜像、PostgreSQL、Nginx 与 HTTPS | D&JのZONE</title>
-  
-
-  <script src="/js/third-party/analytics/baidu-analytics.js"></script>
-  <script async src="https://hm.baidu.com/hm.js?456d489b36d14e73cf4e36ecf2114b5d"></script>
-
-
-
-
-
-
-<link rel="dns-prefetch" href="https://blog-waline-git-main-breakzeros-projects.vercel.app">
-  <noscript>
-    <link rel="stylesheet" href="/css/noscript.css">
-  </noscript>
-
-<style>.github-emoji { position: relative; display: inline-block; width: 1.2em; min-height: 1.2em; overflow: hidden; vertical-align: top; color: transparent; }  .github-emoji > span { position: relative; z-index: 10; }  .github-emoji img, .github-emoji .fancybox { margin: 0 !important; padding: 0 !important; border: none !important; outline: none !important; text-decoration: none !important; user-select: none !important; cursor: auto !important; }  .github-emoji img { height: 1.2em !important; width: 1.2em !important; position: absolute !important; left: 50% !important; top: 50% !important; transform: translate(-50%, -50%) !important; user-select: none !important; cursor: auto !important; } .github-emoji-fallback { color: inherit; } .github-emoji-fallback img { opacity: 0 !important; }</style>
-</head>
-
-<body itemscope itemtype="http://schema.org/WebPage" class="use-motion">
-  <div class="headband"></div>
-
-  <main class="main">
-    <div class="column">
-      <header class="header" itemscope itemtype="http://schema.org/WPHeader"><div class="site-brand-container">
-  <div class="site-nav-toggle">
-    <div class="toggle" aria-label="切换导航栏" role="button">
-        <span class="toggle-line"></span>
-        <span class="toggle-line"></span>
-        <span class="toggle-line"></span>
-    </div>
-  </div>
-
-  <div class="site-meta">
-
-    <a href="/" class="brand" rel="start">
-      <i class="logo-line"></i>
-      <p class="site-title">D&JのZONE</p>
-      <i class="logo-line"></i>
-    </a>
-      <p class="site-subtitle" itemprop="description">知之者不如好之者，好之者不如乐之者</p>
-  </div>
-
-  <div class="site-nav-right">
-    <div class="toggle popup-trigger" aria-label="搜索" role="button">
-        <i class="fa fa-search fa-fw fa-lg"></i>
-    </div>
-  </div>
-</div>
-
-
-
-<nav class="site-nav">
-  <ul class="main-menu menu"><li class="menu-item menu-item-home"><a href="/" rel="section"><i class="fa fa-home fa-fw"></i>首页</a></li><li class="menu-item menu-item-tags"><a href="/tags/" rel="section"><i class="fa fa-tags fa-fw"></i>标签</a></li><li class="menu-item menu-item-archives"><a href="/archives/" rel="section"><i class="fa fa-archive fa-fw"></i>归档</a></li><li class="menu-item menu-item-about"><a href="/about/" rel="section"><i class="fa fa-user fa-fw"></i>关于</a></li>
-      <li class="menu-item menu-item-search">
-        <a role="button" class="popup-trigger"><i class="fa fa-search fa-fw"></i>搜索
-        </a>
-      </li>
-  </ul>
-</nav>
-
-
-
-  <div class="search-pop-overlay">
-    <div class="popup search-popup">
-      <div class="search-header">
-        <span class="search-icon">
-          <i class="fa fa-search"></i>
-        </span>
-        <div class="search-input-container">
-          <input autocomplete="off" autocapitalize="off" maxlength="80"
-                placeholder="搜索..." spellcheck="false"
-                type="search" class="search-input">
-        </div>
-        <span class="popup-btn-close" role="button">
-          <i class="fa fa-times-circle"></i>
-        </span>
-      </div>
-      <div class="search-result-container">
-        <div class="search-result-icon">
-          <i class="fa fa-spinner fa-pulse fa-5x"></i>
-        </div>
-      </div>
-    </div>
-  </div>
-
-</header>
-        
-  
-  <aside class="sidebar">
-
-    <div class="sidebar-inner sidebar-nav-active sidebar-toc-active">
-      <ul class="sidebar-nav">
-        <li class="sidebar-nav-toc">
-          文章目录
-        </li>
-        <li class="sidebar-nav-overview">
-          站点概览
-        </li>
-      </ul>
-
-      <div class="sidebar-panel-container">
-        <!--noindex-->
-        <div class="post-toc-wrap sidebar-panel">
-            <div class="post-toc animated"><ol class="nav"><li class="nav-item nav-level-2"><a class="nav-link" href="#%E4%B8%80%E3%80%81%E5%87%86%E5%A4%87-VPS-%E5%92%8C-Docker"><span class="nav-number">1.</span> <span class="nav-text">一、准备 VPS 和 Docker</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E4%BA%8C%E3%80%81%E5%87%86%E5%A4%87%E9%83%A8%E7%BD%B2%E6%96%87%E4%BB%B6%E5%92%8C%E9%95%9C%E5%83%8F"><span class="nav-number">2.</span> <span class="nav-text">二、准备部署文件和镜像</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#2-1-%E5%88%9B%E5%BB%BA%E9%83%A8%E7%BD%B2%E7%9B%AE%E5%BD%95"><span class="nav-number">2.1.</span> <span class="nav-text">2.1 创建部署目录</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#2-2-%E9%85%8D%E7%BD%AE%E7%8E%AF%E5%A2%83%E5%8F%98%E9%87%8F"><span class="nav-number">2.2.</span> <span class="nav-text">2.2 配置环境变量</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#2-3-%E7%99%BB%E5%BD%95%E5%B9%B6%E6%8B%89%E5%8F%96%E9%95%9C%E5%83%8F"><span class="nav-number">2.3.</span> <span class="nav-text">2.3 登录并拉取镜像</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E4%B8%89%E3%80%81%E5%AE%9A%E4%B9%89-Compose-%E6%9C%8D%E5%8A%A1"><span class="nav-number">3.</span> <span class="nav-text">三、定义 Compose 服务</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%9B%9B%E3%80%81%E5%85%88%E9%AA%8C%E8%AF%81-HTTP%EF%BC%8C%E5%86%8D%E5%90%AF%E7%94%A8-HTTPS"><span class="nav-number">4.</span> <span class="nav-text">四、先验证 HTTP，再启用 HTTPS</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#4-1-%E9%85%8D%E7%BD%AE-HTTP-%E5%85%A5%E5%8F%A3"><span class="nav-number">4.1.</span> <span class="nav-text">4.1 配置 HTTP 入口</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#4-2-%E7%94%B3%E8%AF%B7%E8%AF%81%E4%B9%A6"><span class="nav-number">4.2.</span> <span class="nav-text">4.2 申请证书</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#4-3-%E5%88%87%E6%8D%A2%E5%88%B0-HTTPS"><span class="nav-number">4.3.</span> <span class="nav-text">4.3 切换到 HTTPS</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E4%BA%94%E3%80%81%E7%BB%B4%E6%8A%A4%E8%AF%81%E4%B9%A6%E5%92%8C-API-%E7%89%88%E6%9C%AC"><span class="nav-number">5.</span> <span class="nav-text">五、维护证书和 API 版本</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#5-1-%E8%AE%BE%E7%BD%AE-Certbot-%E8%87%AA%E5%8A%A8%E7%BB%AD%E6%9C%9F"><span class="nav-number">5.1.</span> <span class="nav-text">5.1 设置 Certbot 自动续期</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#5-2-%E5%8F%91%E5%B8%83-API-%E6%96%B0%E7%89%88%E6%9C%AC"><span class="nav-number">5.2.</span> <span class="nav-text">5.2 发布 API 新版本</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E6%80%BB%E7%BB%93"><span class="nav-number">6.</span> <span class="nav-text">总结</span></a></li></ol></div>
-        </div>
-        <!--/noindex-->
-
-        <div class="site-overview-wrap sidebar-panel">
-          <div class="site-author animated" itemprop="author" itemscope itemtype="http://schema.org/Person">
-    <img class="site-author-image" itemprop="image" alt="D&J"
-      src="/images/avatar.png">
-  <p class="site-author-name" itemprop="name">D&J</p>
-  <div class="site-description" itemprop="description">知之者不如好之者，好之者不如乐之者</div>
-</div>
-<div class="site-state-wrap animated">
-  <nav class="site-state">
-      <div class="site-state-item site-state-posts">
-        <a href="/archives/">
-          <span class="site-state-item-count">13</span>
-          <span class="site-state-item-name">日志</span>
-        </a>
-      </div>
-      <div class="site-state-item site-state-categories">
-          <a href="/categories/">
-        <span class="site-state-item-count">5</span>
-        <span class="site-state-item-name">分类</span></a>
-      </div>
-      <div class="site-state-item site-state-tags">
-          <a href="/tags/">
-        <span class="site-state-item-count">13</span>
-        <span class="site-state-item-name">标签</span></a>
-      </div>
-  </nav>
-</div>
-  <div class="links-of-author animated">
-      <span class="links-of-author-item">
-        <a href="https://github.com/BreakZero" title="GitHub → https:&#x2F;&#x2F;github.com&#x2F;BreakZero" rel="noopener me" target="_blank"><i class="fab fa-github fa-fw"></i></a>
-      </span>
-      <span class="links-of-author-item">
-        <a href="mailto:dejin.po@gmail.com" title="E-Mail → mailto:dejin.po@gmail.com" rel="noopener me" target="_blank"><i class="fa fa-envelope fa-fw"></i></a>
-      </span>
-      <span class="links-of-author-item">
-        <a href="https://twitter.com/MrL51907231" title="Twitter → https:&#x2F;&#x2F;twitter.com&#x2F;MrL51907231" rel="noopener me" target="_blank"><i class="fab fa-twitter fa-fw"></i></a>
-      </span>
-  </div>
-
-        </div>
-      </div>
-    </div>
-
-    
-  </aside>
-
-
-    </div>
-
-    <div class="main-inner post posts-expand">
-
-
-  
-
-
-<div class="post-block">
-  
-  
-
-  <article itemscope itemtype="http://schema.org/Article" class="post-content" lang="zh-CN">
-    <link itemprop="mainEntityOfPage" href="https://dejinlu.cn/posts/2026/07/18/c8b3f21e/">
-
-    <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
-      <meta itemprop="image" content="/images/avatar.png">
-      <meta itemprop="name" content="D&J">
-    </span>
-
-    <span hidden itemprop="publisher" itemscope itemtype="http://schema.org/Organization">
-      <meta itemprop="name" content="D&JのZONE">
-      <meta itemprop="description" content="知之者不如好之者，好之者不如乐之者">
-    </span>
-
-    <span hidden itemprop="post" itemscope itemtype="http://schema.org/CreativeWork">
-      <meta itemprop="name" content="单台 VPS 部署 API（下）：拉取镜像、PostgreSQL、Nginx 与 HTTPS | D&JのZONE">
-      <meta itemprop="description" content="「单台 VPS 部署 API」系列下篇：在 Ubuntu VPS 上用 Docker Compose 运行 API 和 PostgreSQL，配置 Nginx，并申请和续期 Let's Encrypt 证书。">
-    </span>
-      <header class="post-header">
-        <h1 class="post-title" itemprop="name headline">
-          单台 VPS 部署 API（下）：拉取镜像、PostgreSQL、Nginx 与 HTTPS
-        </h1>
-
-        <div class="post-meta-container">
-          <div class="post-meta">
-    <span class="post-meta-item">
-      <span class="post-meta-item-icon">
-        <i class="far fa-calendar"></i>
-      </span>
-      <span class="post-meta-item-text">发表于</span>
-
-      <time title="创建时间：2026-07-18 12:08:03" itemprop="dateCreated datePublished" datetime="2026-07-18T12:08:03+08:00">2026-07-18</time>
-    </span>
-    <span class="post-meta-item">
-      <span class="post-meta-item-icon">
-        <i class="far fa-folder"></i>
-      </span>
-      <span class="post-meta-item-text">分类于</span>
-        <span itemprop="about" itemscope itemtype="http://schema.org/Thing">
-          <a href="/categories/Technical/" itemprop="url" rel="index"><span itemprop="name">Technical</span></a>
-        </span>
-    </span>
-
-  
-  
-  <span class="post-meta-item">
-    
-    <span class="post-meta-item-icon">
-      <i class="far fa-comment"></i>
-    </span>
-    <span class="post-meta-item-text">Waline：</span>
-  
-    <a title="waline" href="/posts/2026/07/18/c8b3f21e/#waline" itemprop="discussionUrl">
-      <span class="post-comments-count waline-comment-count" data-path="/posts/2026/07/18/c8b3f21e/" itemprop="commentCount"></span>
-    </a>
-  </span>
-  
-  
-</div>
-
-            <div class="post-description">「单台 VPS 部署 API」系列下篇：在 Ubuntu VPS 上用 Docker Compose 运行 API 和 PostgreSQL，配置 Nginx，并申请和续期 Let's Encrypt 证书。</div>
-        </div>
-      </header>
-
-    
-    
-    
-    <div class="post-body" itemprop="articleBody"><p>上一篇已经把 API 镜像推送到 Docker Hub。这一篇在 Ubuntu VPS 上完成部署：先准备 Docker 和运行配置，再启动 API 与 PostgreSQL；确认 HTTP 访问正常后，配置 Nginx 和 HTTPS，最后设置证书续期与镜像更新。</p>
-<pre class="line-numbers language-text" data-language="text"><code class="language-text">Internet → Nginx :80/:443 → API :3000（内部网络） → PostgreSQL :5432（内部网络）<span aria-hidden="true" class="line-numbers-rows"><span></span></span></code></pre>
-
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#f8f6f0"><title>单台 VPS 部署 API（下）：拉取镜像、PostgreSQL、Nginx 与 HTTPS | D&amp;JのZONE</title><meta name="description" content="「单台 VPS 部署 API」系列下篇：在 Ubuntu VPS 上用 Docker Compose 运行 API 和 PostgreSQL，配置 Nginx，并申请和续期 Let's Encrypt 证书。"><link rel="canonical" href="https://dejinlu.cn/posts/2026/07/18/c8b3f21e/"><link rel="sitemap" href="/sitemap-index.xml"><link rel="icon" type="image/png" href="/images/siteicon/favicon-32x32.png"><meta property="og:type" content="article"><meta property="og:title" content="单台 VPS 部署 API（下）：拉取镜像、PostgreSQL、Nginx 与 HTTPS | D&amp;JのZONE"><meta property="og:url" content="https://dejinlu.cn/posts/2026/07/18/c8b3f21e/"><meta property="og:description" content="「单台 VPS 部署 API」系列下篇：在 Ubuntu VPS 上用 Docker Compose 运行 API 和 PostgreSQL，配置 Nginx，并申请和续期 Let's Encrypt 证书。"><script>
+try {
+  if (
+    localStorage.theme === "dark" ||
+    (!("theme" in localStorage) &&
+      matchMedia("(prefers-color-scheme: dark)").matches)
+  )
+    document.documentElement.classList.add("dark");
+} catch {}
+var themeColor = document.querySelector('meta[name="theme-color"]');
+if (themeColor) themeColor.setAttribute("content", document.documentElement.classList.contains("dark") ? "#1c1916" : "#f8f6f0");
+    </script><link rel="stylesheet" href="/_astro/BaseLayout.CrZRdJUU.css"></head><body><div class="shell"><a class="skip-link" href="#main-content">跳至正文</a><header class="nav"><div class="nav-inner"><a class="nav-brand" href="/">D&amp;JのZONE</a><nav id="menu" class="menu" aria-label="主导航"><ul><li><a href="/">首页</a></li><li><a href="/tags/">标签</a></li><li><a href="/about/">关于</a></li></ul></nav><div class="nav-actions"><nav class="social-links" aria-label="联系方式" data-astro-cid-y2qsmizv><a href="https://github.com/BreakZero" aria-label="GitHub" title="GitHub" data-astro-cid-y2qsmizv><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path fill="currentColor" stroke="none" d="M12 .75a11.25 11.25 0 0 0-3.56 21.92c.56.1.77-.24.77-.54v-2.1c-3.13.68-3.79-1.33-3.79-1.33-.51-1.3-1.25-1.64-1.25-1.64-1.02-.7.08-.68.08-.68 1.13.08 1.72 1.16 1.72 1.16 1 1.72 2.64 1.22 3.28.93.1-.72.39-1.22.71-1.5-2.5-.28-5.13-1.25-5.13-5.56 0-1.23.44-2.24 1.16-3.03-.12-.28-.5-1.43.11-2.98 0 0 .95-.3 3.1 1.16a10.8 10.8 0 0 1 5.64 0c2.15-1.46 3.1-1.16 3.1-1.16.61 1.55.23 2.7.11 2.98.72.79 1.16 1.8 1.16 3.03 0 4.32-2.63 5.27-5.14 5.55.4.35.76 1.03.76 2.08v3.09c0 .3.2.65.78.54A11.25 11.25 0 0 0 12 .75Z"></path></svg></a><a href="https://twitter.com/MrL51907231" aria-label="X (Twitter)" title="X (Twitter)" data-astro-cid-y2qsmizv><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path fill="currentColor" stroke="none" d="M18.9 2H22l-6.77 7.74L23.2 22h-6.24l-4.89-7.4L5.6 22H2.5l7.24-8.28L.8 2h6.4l4.42 6.75L18.9 2Zm-1.1 18h1.73L6.25 3.9H4.4L17.8 20Z"></path></svg></a><a href="mailto:dejin.po@gmail.com" aria-label="电子邮件" title="电子邮件" data-astro-cid-y2qsmizv><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="m4 7 8 6 8-6"></path></svg></a></nav><button class="theme-toggle" aria-label="切换明暗主题" title="切换明暗主题" aria-pressed="false"><span class="moon-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.5 15.5A8.5 8.5 0 0 1 8.5 3.5a8.5 8.5 0 1 0 12 12Z"></path></svg></span><span class="sun-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42m0-14.14-1.42 1.42M6.35 17.65l-1.42 1.42"></path></svg></span></button><button class="menu-toggle" aria-label="打开菜单" title="菜单" aria-expanded="false" aria-controls="menu"><span class="menu-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16"></path></svg></span><span class="close-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 5l14 14M19 5 5 19"></path></svg></span></button></div></div></header><main class="main" id="main-content" tabindex="-1"><article class="post-with-toc"><header><h1 class="article-title">单台 VPS 部署 API（下）：拉取镜像、PostgreSQL、Nginx 与 HTTPS</h1><div class="article-meta"><time datetime="2026-07-18">2026-07-18</time> · <a href="/categories/Technical/">Technical</a> · <a href="/tags/Docker/">Docker</a> · <a href="/tags/Nginx/">Nginx</a> · <a href="/tags/HTTPS/">HTTPS</a> · <a href="/tags/DevOps/">DevOps</a></div></header><details class="post-toc post-toc--inline"><summary>目录 <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"></path></svg></summary><nav aria-label="文章目录"><ul><li style="--toc-depth: 0"><a href="#单台-VPS-部署-API（下）：拉取镜像、PostgreSQL、Nginx-与-HTTPS">单台 VPS 部署 API（下）：拉取镜像、PostgreSQL、Nginx 与 HTTPS</a></li><li style="--toc-depth: 0"><a href="#一、前置条件与-Docker">一、前置条件与 Docker</a></li><li style="--toc-depth: 0"><a href="#二、部署目录、环境变量与拉取镜像">二、部署目录、环境变量与拉取镜像</a></li><li style="--toc-depth: 1"><a href="#2-1-创建目录结构">2.1 创建目录结构</a></li><li style="--toc-depth: 1"><a href="#2-2-创建环境变量文件">2.2 创建环境变量文件</a></li><li style="--toc-depth: 1"><a href="#2-3-拉取镜像">2.3 拉取镜像</a></li><li style="--toc-depth: 0"><a href="#三、docker-compose-yml">三、docker-compose.yml</a></li><li style="--toc-depth: 0"><a href="#四、HTTP、Nginx-与证书">四、HTTP、Nginx 与证书</a></li><li style="--toc-depth: 1"><a href="#4-1-首次-HTTP-配置">4.1 首次 HTTP 配置</a></li><li style="--toc-depth: 1"><a href="#4-2-申请-SSL-证书">4.2 申请 SSL 证书</a></li><li style="--toc-depth: 1"><a href="#4-3-替换为-HTTPS-配置">4.3 替换为 HTTPS 配置</a></li><li style="--toc-depth: 0"><a href="#五、自动续期与更新">五、自动续期与更新</a></li><li style="--toc-depth: 1"><a href="#5-1-Certbot-自动续期">5.1 Certbot 自动续期</a></li><li style="--toc-depth: 1"><a href="#5-2-更新-API-镜像">5.2 更新 API 镜像</a></li><li style="--toc-depth: 0"><a href="#总结">总结</a></li></ul></nav></details><aside class="post-toc post-toc--rail"><p>文章目录</p><nav aria-label="文章目录"><ul><li style="--toc-depth: 0"><a href="#单台-VPS-部署-API（下）：拉取镜像、PostgreSQL、Nginx-与-HTTPS">单台 VPS 部署 API（下）：拉取镜像、PostgreSQL、Nginx 与 HTTPS</a></li><li style="--toc-depth: 0"><a href="#一、前置条件与-Docker">一、前置条件与 Docker</a></li><li style="--toc-depth: 0"><a href="#二、部署目录、环境变量与拉取镜像">二、部署目录、环境变量与拉取镜像</a></li><li style="--toc-depth: 1"><a href="#2-1-创建目录结构">2.1 创建目录结构</a></li><li style="--toc-depth: 1"><a href="#2-2-创建环境变量文件">2.2 创建环境变量文件</a></li><li style="--toc-depth: 1"><a href="#2-3-拉取镜像">2.3 拉取镜像</a></li><li style="--toc-depth: 0"><a href="#三、docker-compose-yml">三、docker-compose.yml</a></li><li style="--toc-depth: 0"><a href="#四、HTTP、Nginx-与证书">四、HTTP、Nginx 与证书</a></li><li style="--toc-depth: 1"><a href="#4-1-首次-HTTP-配置">4.1 首次 HTTP 配置</a></li><li style="--toc-depth: 1"><a href="#4-2-申请-SSL-证书">4.2 申请 SSL 证书</a></li><li style="--toc-depth: 1"><a href="#4-3-替换为-HTTPS-配置">4.3 替换为 HTTPS 配置</a></li><li style="--toc-depth: 0"><a href="#五、自动续期与更新">五、自动续期与更新</a></li><li style="--toc-depth: 1"><a href="#5-1-Certbot-自动续期">5.1 Certbot 自动续期</a></li><li style="--toc-depth: 1"><a href="#5-2-更新-API-镜像">5.2 更新 API 镜像</a></li><li style="--toc-depth: 0"><a href="#总结">总结</a></li></ul></nav></aside><script type="module">var e=document.querySelector(`.post-toc--rail`),t=document.querySelector(`.post-toc--inline`),n=Array.from(document.querySelectorAll(`.post-toc a`)),r=Array.from(e?.querySelectorAll(`a`)??[]),i=r.map(e=>document.getElementById(e.getAttribute(`href`).slice(1))),a=0,o=-1;function s(){a=0;let t=-1;i.forEach((e,n)=>{e&&e.getBoundingClientRect().top<=108&&(t=n)});let s=document.scrollingElement;if(s&&s.scrollHeight>s.clientHeight&&s.scrollTop+s.clientHeight>=s.scrollHeight-1){let e=i.findLastIndex(e=>e!==null);e>=0&&(t=e)}if(t===o||(o=t,n.forEach(e=>e.removeAttribute(`aria-current`)),t<0))return;let c=r[t].getAttribute(`href`);n.forEach(e=>{e.getAttribute(`href`)===c&&e.setAttribute(`aria-current`,`location`)});let l=r[t],u=e?.querySelector(`nav`);if(u&&e&&getComputedStyle(e).display!==`none`){let e=l.getBoundingClientRect(),t=u.getBoundingClientRect();e.top<t.top?u.scrollTop-=t.top-e.top:e.bottom>t.bottom&&(u.scrollTop+=e.bottom-t.bottom)}}function c(){a||=requestAnimationFrame(s)}window.addEventListener(`scroll`,c,{passive:!0}),window.addEventListener(`resize`,()=>{o=-1,c()}),window.addEventListener(`hashchange`,c),window.addEventListener(`load`,c),t?.addEventListener(`click`,e=>{let n=e.target.closest(`a`);if(!n||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;let r=document.getElementById(n.getAttribute(`href`).slice(1));t.open=!1,r&&(r.hasAttribute(`tabindex`)||r.setAttribute(`tabindex`,`-1`),r.focus({preventScroll:!0}))}),c();</script><div class="article-body post-body"><h1 id="单台-VPS-部署-API（下）：拉取镜像、PostgreSQL、Nginx-与-HTTPS">单台 VPS 部署 API（下）：拉取镜像、PostgreSQL、Nginx 与 HTTPS</h1>
+<p>上一篇把 API 镜像推送到了 Docker Hub。这一篇转到 Ubuntu VPS：拉取镜像，运行 API 和 PostgreSQL，再让 Nginx 接管公网流量和 HTTPS。</p>
+<div class="code-window"><div class="code-window-bar"><span class="code-window-dots" aria-hidden="true"><span></span><span></span><span></span></span><span class="code-window-language">纯文本</span><button class="code-copy" type="button" aria-label="复制代码" title="复制代码" hidden><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path data-copy-icon="idle" d="M4 16a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2"></path><rect data-copy-icon="idle" x="8" y="8" width="14" height="14" rx="2"></rect><path data-copy-icon="copied" d="m5 12 4 4L19 6"></path><path data-copy-icon="error" d="m6 6 12 12M18 6 6 18"></path></svg></button></div><pre class="astro-code astro-code-themes github-dark github-light" style="background-color:#24292e;--shiki-light-bg:#fff;color:#e1e4e8;--shiki-light:#24292e; overflow-x: auto;" tabindex="0" data-language="text"><code><span class="line"><span>Internet → Nginx :80/:443 → API :3000（内部网络） → PostgreSQL :5432（内部网络）</span></span></code></pre></div>
 <hr>
-<h2 id="一、准备-VPS-和-Docker"><a href="#一、准备-VPS-和-Docker" class="headerlink" title="一、准备 VPS 和 Docker"></a>一、准备 VPS 和 Docker</h2><p>开始前需要准备：</p>
+<h2 id="一、前置条件与-Docker">一、前置条件与 Docker</h2>
+<p>开始前需要准备：</p>
 <ul>
 <li><strong>Ubuntu LTS VPS</strong> 与 sudo 权限</li>
 <li><strong>已指向 VPS 的域名</strong>（示例 <code>api.example.com</code>）</li>
@@ -288,267 +22,180 @@
 <li><strong>Docker Hub 私有镜像</strong></li>
 <li><strong>API 的 <code>GET /health</code></strong> 健康检查端点</li>
 </ul>
-<p>Let’s Encrypt 不为裸 IP 签发这里使用的普通 HTTPS 证书。域名必须正确解析到 VPS，公网也要能访问 80 端口，HTTP-01 验证才能通过。</p>
-<p>安装 Docker 前，先按照 <a target="_blank" rel="noopener" href="https://docs.docker.com/engine/install/ubuntu/#install-using-the-repository">Docker Engine 在 Ubuntu 上使用官方仓库安装</a> 配置 Docker 官方 apt 仓库。Ubuntu 默认软件源不包含 Docker CE，直接执行 <code>apt install docker-ce</code> 通常会看到 <code>Unable to locate package</code>。</p>
+<blockquote>
+<p>Let's Encrypt 不为裸 IP 签发这里使用的普通 HTTPS 证书。域名必须正确解析到 VPS，公网也要能访问 80 端口，HTTP-01 验证才能通过。</p>
+</blockquote>
+<p>安装 Docker 前，先按照 <a href="https://docs.docker.com/engine/install/ubuntu/#install-using-the-repository">Docker Engine 在 Ubuntu 上使用官方仓库安装</a> 配置 Docker 官方 apt 仓库。Ubuntu 默认软件源不包含 Docker CE，直接执行 <code>apt install docker-ce</code> 通常会看到 <code>Unable to locate package</code>。</p>
 <p>完成仓库设置后，安装 Docker：</p>
-<pre class="line-numbers language-bash" data-language="bash"><code class="language-bash"><span class="token function">sudo</span> <span class="token function">apt</span> update
-<span class="token function">sudo</span> <span class="token function">apt</span> <span class="token function">install</span> <span class="token parameter variable">-y</span> docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
-<span class="token function">sudo</span> systemctl <span class="token builtin class-name">enable</span> <span class="token parameter variable">--now</span> <span class="token function">docker</span>
-<span class="token function">docker</span> version
-<span class="token function">docker</span> compose version<span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span><span></span></span></code></pre>
-
-<p>把当前用户加入 docker 组后，需要重新登录 SSH 才会生效：</p>
-<pre class="line-numbers language-bash" data-language="bash"><code class="language-bash"><span class="token function">sudo</span> <span class="token function">usermod</span> <span class="token parameter variable">-aG</span> <span class="token function">docker</span> <span class="token string">"<span class="token environment constant">$USER</span>"</span>
-<span class="token builtin class-name">exit</span><span aria-hidden="true" class="line-numbers-rows"><span></span><span></span></span></code></pre>
-
+<div class="code-window"><div class="code-window-bar"><span class="code-window-dots" aria-hidden="true"><span></span><span></span><span></span></span><span class="code-window-language">Bash</span><button class="code-copy" type="button" aria-label="复制代码" title="复制代码" hidden><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path data-copy-icon="idle" d="M4 16a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2"></path><rect data-copy-icon="idle" x="8" y="8" width="14" height="14" rx="2"></rect><path data-copy-icon="copied" d="m5 12 4 4L19 6"></path><path data-copy-icon="error" d="m6 6 12 12M18 6 6 18"></path></svg></button></div><pre class="astro-code astro-code-themes github-dark github-light" style="background-color:#24292e;--shiki-light-bg:#fff;color:#e1e4e8;--shiki-light:#24292e; overflow-x: auto;" tabindex="0" data-language="bash"><code><span class="line"><span style="color:#B392F0;--shiki-light:#6F42C1">sudo</span><span style="color:#9ECBFF;--shiki-light:#032F62"> apt</span><span style="color:#9ECBFF;--shiki-light:#032F62"> update</span></span>
+<span class="line"><span style="color:#B392F0;--shiki-light:#6F42C1">sudo</span><span style="color:#9ECBFF;--shiki-light:#032F62"> apt</span><span style="color:#9ECBFF;--shiki-light:#032F62"> install</span><span style="color:#79B8FF;--shiki-light:#005CC5"> -y</span><span style="color:#9ECBFF;--shiki-light:#032F62"> docker-ce</span><span style="color:#9ECBFF;--shiki-light:#032F62"> docker-ce-cli</span><span style="color:#9ECBFF;--shiki-light:#032F62"> containerd.io</span><span style="color:#9ECBFF;--shiki-light:#032F62"> docker-buildx-plugin</span><span style="color:#9ECBFF;--shiki-light:#032F62"> docker-compose-plugin</span></span>
+<span class="line"><span style="color:#B392F0;--shiki-light:#6F42C1">sudo</span><span style="color:#9ECBFF;--shiki-light:#032F62"> systemctl</span><span style="color:#9ECBFF;--shiki-light:#032F62"> enable</span><span style="color:#79B8FF;--shiki-light:#005CC5"> --now</span><span style="color:#9ECBFF;--shiki-light:#032F62"> docker</span></span>
+<span class="line"><span style="color:#B392F0;--shiki-light:#6F42C1">docker</span><span style="color:#9ECBFF;--shiki-light:#032F62"> version</span></span>
+<span class="line"><span style="color:#B392F0;--shiki-light:#6F42C1">docker</span><span style="color:#9ECBFF;--shiki-light:#032F62"> compose</span><span style="color:#9ECBFF;--shiki-light:#032F62"> version</span></span></code></pre></div>
+<p>把当前用户加入 docker 组。这个改动要重新登录 SSH 才会生效：</p>
+<div class="code-window"><div class="code-window-bar"><span class="code-window-dots" aria-hidden="true"><span></span><span></span><span></span></span><span class="code-window-language">Bash</span><button class="code-copy" type="button" aria-label="复制代码" title="复制代码" hidden><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path data-copy-icon="idle" d="M4 16a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2"></path><rect data-copy-icon="idle" x="8" y="8" width="14" height="14" rx="2"></rect><path data-copy-icon="copied" d="m5 12 4 4L19 6"></path><path data-copy-icon="error" d="m6 6 12 12M18 6 6 18"></path></svg></button></div><pre class="astro-code astro-code-themes github-dark github-light" style="background-color:#24292e;--shiki-light-bg:#fff;color:#e1e4e8;--shiki-light:#24292e; overflow-x: auto;" tabindex="0" data-language="bash"><code><span class="line"><span style="color:#B392F0;--shiki-light:#6F42C1">sudo</span><span style="color:#9ECBFF;--shiki-light:#032F62"> usermod</span><span style="color:#79B8FF;--shiki-light:#005CC5"> -aG</span><span style="color:#9ECBFF;--shiki-light:#032F62"> docker</span><span style="color:#9ECBFF;--shiki-light:#032F62"> "</span><span style="color:#E1E4E8;--shiki-light:#24292E">$USER</span><span style="color:#9ECBFF;--shiki-light:#032F62">"</span></span>
+<span class="line"><span style="color:#79B8FF;--shiki-light:#005CC5">exit</span></span></code></pre></div>
 <p>重新登录后运行 <code>docker ps</code>，确认当前用户可以访问 Docker。</p>
-<p>docker 组几乎拥有 root 级别的主机控制能力，只把可信用户加入该组。</p>
-<h2 id="二、准备部署文件和镜像"><a href="#二、准备部署文件和镜像" class="headerlink" title="二、准备部署文件和镜像"></a>二、准备部署文件和镜像</h2><h3 id="2-1-创建部署目录"><a href="#2-1-创建部署目录" class="headerlink" title="2.1 创建部署目录"></a>2.1 创建部署目录</h3><pre class="line-numbers language-bash" data-language="bash"><code class="language-bash"><span class="token function">sudo</span> <span class="token function">mkdir</span> <span class="token parameter variable">-p</span> /opt/backend/nginx/conf.d /opt/backend/certbot/www /opt/backend/certbot/conf
-<span class="token function">sudo</span> <span class="token function">chown</span> <span class="token parameter variable">-R</span> <span class="token string">"<span class="token environment constant">$USER</span>"</span><span class="token builtin class-name">:</span><span class="token string">"<span class="token environment constant">$USER</span>"</span> /opt/backend
-<span class="token builtin class-name">cd</span> /opt/backend<span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span></span></code></pre>
-
-<h3 id="2-2-配置环境变量"><a href="#2-2-配置环境变量" class="headerlink" title="2.2 配置环境变量"></a>2.2 配置环境变量</h3><p>创建 <code>.env</code>：</p>
-<pre class="line-numbers language-env" data-language="env"><code class="language-env">POSTGRES_USER=app_user
-POSTGRES_PASSWORD=REPLACE_WITH_A_LONG_RANDOM_PASSWORD
-POSTGRES_DB=app_db
-DATABASE_URL=postgresql://app_user:***@postgres:5432/app_db<span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span></span></code></pre>
-
-<pre class="line-numbers language-bash" data-language="bash"><code class="language-bash"><span class="token function">chmod</span> <span class="token number">600</span> .env<span aria-hidden="true" class="line-numbers-rows"><span></span></span></code></pre>
-
-<h3 id="2-3-登录并拉取镜像"><a href="#2-3-登录并拉取镜像" class="headerlink" title="2.3 登录并拉取镜像"></a>2.3 登录并拉取镜像</h3><p>使用 Docker Hub Personal Access Token 登录，然后拉取上一篇发布的镜像：</p>
-<pre class="line-numbers language-bash" data-language="bash"><code class="language-bash"><span class="token function">docker</span> login
-<span class="token function">docker</span> pull YOUR_DOCKERHUB_USER/backend-api:1.0.0<span aria-hidden="true" class="line-numbers-rows"><span></span><span></span></span></code></pre>
-
-<p>登录信息保存在当前用户的 <code>~/.docker/config.json</code> 中。不要提交这个文件，也不要把其中的内容复制到脚本里。</p>
-<h2 id="三、定义-Compose-服务"><a href="#三、定义-Compose-服务" class="headerlink" title="三、定义 Compose 服务"></a>三、定义 Compose 服务</h2><p>在 <code>/opt/backend</code> 创建 <code>docker-compose.yml</code>，定义 API、PostgreSQL、Nginx 和 Certbot：</p>
-<pre class="line-numbers language-yaml" data-language="yaml"><code class="language-yaml"><span class="token key atrule">services</span><span class="token punctuation">:</span>
-  <span class="token key atrule">api</span><span class="token punctuation">:</span>
-    <span class="token key atrule">image</span><span class="token punctuation">:</span> YOUR_DOCKERHUB_USER/backend<span class="token punctuation">-</span>api<span class="token punctuation">:</span>1.0.0
-    <span class="token key atrule">restart</span><span class="token punctuation">:</span> unless<span class="token punctuation">-</span>stopped
-    <span class="token key atrule">environment</span><span class="token punctuation">:</span>
-      <span class="token key atrule">NODE_ENV</span><span class="token punctuation">:</span> production
-      <span class="token key atrule">DATABASE_URL</span><span class="token punctuation">:</span> $<span class="token punctuation">{</span>DATABASE_URL<span class="token punctuation">}</span>
-    <span class="token key atrule">expose</span><span class="token punctuation">:</span>
-      <span class="token punctuation">-</span> <span class="token string">"3000"</span>
-    <span class="token key atrule">depends_on</span><span class="token punctuation">:</span>
-      <span class="token key atrule">postgres</span><span class="token punctuation">:</span>
-        <span class="token key atrule">condition</span><span class="token punctuation">:</span> service_healthy
-  <span class="token key atrule">postgres</span><span class="token punctuation">:</span>
-    <span class="token key atrule">image</span><span class="token punctuation">:</span> postgres<span class="token punctuation">:</span><span class="token number">16</span>
-    <span class="token key atrule">restart</span><span class="token punctuation">:</span> unless<span class="token punctuation">-</span>stopped
-    <span class="token key atrule">environment</span><span class="token punctuation">:</span>
-      <span class="token key atrule">POSTGRES_USER</span><span class="token punctuation">:</span> $<span class="token punctuation">{</span>POSTGRES_USER<span class="token punctuation">}</span>
-      <span class="token key atrule">POSTGRES_PASSWORD</span><span class="token punctuation">:</span> $<span class="token punctuation">{</span>POSTGRES_PASSWORD<span class="token punctuation">}</span>
-      <span class="token key atrule">POSTGRES_DB</span><span class="token punctuation">:</span> $<span class="token punctuation">{</span>POSTGRES_DB<span class="token punctuation">}</span>
-    <span class="token key atrule">volumes</span><span class="token punctuation">:</span>
-      <span class="token punctuation">-</span> postgres_data<span class="token punctuation">:</span>/var/lib/postgresql/data
-    <span class="token key atrule">expose</span><span class="token punctuation">:</span>
-      <span class="token punctuation">-</span> <span class="token string">"5432"</span>
-    <span class="token key atrule">healthcheck</span><span class="token punctuation">:</span>
-      <span class="token key atrule">test</span><span class="token punctuation">:</span> <span class="token punctuation">[</span><span class="token string">"CMD-SHELL"</span><span class="token punctuation">,</span> <span class="token string">"pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"</span><span class="token punctuation">]</span>
-      <span class="token key atrule">interval</span><span class="token punctuation">:</span> 10s
-      <span class="token key atrule">timeout</span><span class="token punctuation">:</span> 5s
-      <span class="token key atrule">retries</span><span class="token punctuation">:</span> <span class="token number">5</span>
-  <span class="token key atrule">nginx</span><span class="token punctuation">:</span>
-    <span class="token key atrule">image</span><span class="token punctuation">:</span> nginx<span class="token punctuation">:</span>1.27<span class="token punctuation">-</span>alpine
-    <span class="token key atrule">restart</span><span class="token punctuation">:</span> unless<span class="token punctuation">-</span>stopped
-    <span class="token key atrule">ports</span><span class="token punctuation">:</span>
-      <span class="token punctuation">-</span> <span class="token string">"80:80"</span>
-      <span class="token punctuation">-</span> <span class="token string">"443:443"</span>
-    <span class="token key atrule">volumes</span><span class="token punctuation">:</span>
-      <span class="token punctuation">-</span> ./nginx/conf.d<span class="token punctuation">:</span>/etc/nginx/conf.d<span class="token punctuation">:</span>ro
-      <span class="token punctuation">-</span> ./certbot/www<span class="token punctuation">:</span>/var/www/certbot<span class="token punctuation">:</span>ro
-      <span class="token punctuation">-</span> ./certbot/conf<span class="token punctuation">:</span>/etc/letsencrypt<span class="token punctuation">:</span>ro
-    <span class="token key atrule">depends_on</span><span class="token punctuation">:</span>
-      <span class="token punctuation">-</span> api
-  <span class="token key atrule">certbot</span><span class="token punctuation">:</span>
-    <span class="token key atrule">image</span><span class="token punctuation">:</span> certbot/certbot<span class="token punctuation">:</span>latest
-    <span class="token key atrule">volumes</span><span class="token punctuation">:</span>
-      <span class="token punctuation">-</span> ./certbot/www<span class="token punctuation">:</span>/var/www/certbot
-      <span class="token punctuation">-</span> ./certbot/conf<span class="token punctuation">:</span>/etc/letsencrypt
-<span class="token key atrule">volumes</span><span class="token punctuation">:</span>
-  postgres_data<span class="token punctuation">:</span><span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></code></pre>
-
-<p>API 和 PostgreSQL 使用 <code>expose</code>，端口只在 Compose 内部网络中可见；Nginx 通过 <code>ports</code> 向公网开放 80 和 443。数据库保存在命名 volume 中。除非确实要删除数据库，否则不要执行 <code>docker compose down -v</code>。</p>
-<h2 id="四、先验证-HTTP，再启用-HTTPS"><a href="#四、先验证-HTTP，再启用-HTTPS" class="headerlink" title="四、先验证 HTTP，再启用 HTTPS"></a>四、先验证 HTTP，再启用 HTTPS</h2><h3 id="4-1-配置-HTTP-入口"><a href="#4-1-配置-HTTP-入口" class="headerlink" title="4.1 配置 HTTP 入口"></a>4.1 配置 HTTP 入口</h3><p>首次启动时还没有证书，先创建一份只监听 HTTP 的 <code>nginx/conf.d/api.conf</code>。保留 ACME 验证路径，Certbot 会通过它完成 HTTP-01 验证：</p>
-<pre class="line-numbers language-nginx" data-language="nginx"><code class="language-nginx"><span class="token directive"><span class="token keyword">server</span></span> <span class="token punctuation">{</span>
-    <span class="token directive"><span class="token keyword">listen</span> <span class="token number">80</span></span><span class="token punctuation">;</span>
-    <span class="token directive"><span class="token keyword">server_name</span> api.example.com</span><span class="token punctuation">;</span>
-    <span class="token directive"><span class="token keyword">location</span> /.well-known/acme-challenge/</span> <span class="token punctuation">{</span> <span class="token directive"><span class="token keyword">root</span> /var/www/certbot</span><span class="token punctuation">;</span> <span class="token punctuation">}</span>
-    <span class="token directive"><span class="token keyword">location</span> /</span> <span class="token punctuation">{</span>
-        <span class="token directive"><span class="token keyword">proxy_pass</span> http://api:3000</span><span class="token punctuation">;</span>
-        <span class="token directive"><span class="token keyword">proxy_set_header</span> Host <span class="token variable">$host</span></span><span class="token punctuation">;</span>
-        <span class="token directive"><span class="token keyword">proxy_set_header</span> X-Real-IP <span class="token variable">$remote_addr</span></span><span class="token punctuation">;</span>
-        <span class="token directive"><span class="token keyword">proxy_set_header</span> X-Forwarded-For <span class="token variable">$proxy_add_x_forwarded_for</span></span><span class="token punctuation">;</span>
-        <span class="token directive"><span class="token keyword">proxy_set_header</span> X-Forwarded-Proto <span class="token variable">$scheme</span></span><span class="token punctuation">;</span>
-    <span class="token punctuation">}</span>
-<span class="token punctuation">}</span><span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></code></pre>
-
-<p>把示例域名换成自己的域名，然后启动服务并检查健康端点：</p>
-<pre class="line-numbers language-bash" data-language="bash"><code class="language-bash"><span class="token function">docker</span> compose pull
-<span class="token function">docker</span> compose up <span class="token parameter variable">-d</span>
-<span class="token function">curl</span> <span class="token parameter variable">-i</span> http://api.example.com/health<span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span></span></code></pre>
-
-<h3 id="4-2-申请证书"><a href="#4-2-申请证书" class="headerlink" title="4.2 申请证书"></a>4.2 申请证书</h3><pre class="line-numbers language-bash" data-language="bash"><code class="language-bash"><span class="token function">docker</span> compose run <span class="token parameter variable">--rm</span> certbot certonly <span class="token punctuation">\</span>
-  <span class="token parameter variable">--webroot</span> --webroot-path<span class="token operator">=</span>/var/www/certbot <span class="token punctuation">\</span>
-  <span class="token parameter variable">--email</span> YOUR_EMAIL@example.com --agree-tos --no-eff-email <span class="token punctuation">\</span>
-  <span class="token parameter variable">-d</span> api.example.com<span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span></span></code></pre>
-
-<h3 id="4-3-切换到-HTTPS"><a href="#4-3-切换到-HTTPS" class="headerlink" title="4.3 切换到 HTTPS"></a>4.3 切换到 HTTPS</h3><p>证书签发成功后，把 <code>nginx/conf.d/api.conf</code> 更新为 HTTPS 配置，并让 HTTP 请求跳转到 HTTPS：</p>
-<pre class="line-numbers language-nginx" data-language="nginx"><code class="language-nginx"><span class="token directive"><span class="token keyword">server</span></span> <span class="token punctuation">{</span>
-    <span class="token directive"><span class="token keyword">listen</span> <span class="token number">80</span></span><span class="token punctuation">;</span>
-    <span class="token directive"><span class="token keyword">server_name</span> api.example.com</span><span class="token punctuation">;</span>
-    <span class="token directive"><span class="token keyword">location</span> /.well-known/acme-challenge/</span> <span class="token punctuation">{</span> <span class="token directive"><span class="token keyword">root</span> /var/www/certbot</span><span class="token punctuation">;</span> <span class="token punctuation">}</span>
-    <span class="token directive"><span class="token keyword">location</span> /</span> <span class="token punctuation">{</span> <span class="token directive"><span class="token keyword">return</span> <span class="token number">301</span> https://<span class="token variable">$host</span><span class="token variable">$request_uri</span></span><span class="token punctuation">;</span> <span class="token punctuation">}</span>
-<span class="token punctuation">}</span>
-<span class="token directive"><span class="token keyword">server</span></span> <span class="token punctuation">{</span>
-    <span class="token directive"><span class="token keyword">listen</span> <span class="token number">443</span> ssl</span><span class="token punctuation">;</span>
-    <span class="token directive"><span class="token keyword">server_name</span> api.example.com</span><span class="token punctuation">;</span>
-    <span class="token directive"><span class="token keyword">ssl_certificate</span> /etc/letsencrypt/live/api.example.com/fullchain.pem</span><span class="token punctuation">;</span>
-    <span class="token directive"><span class="token keyword">ssl_certificate_key</span> /etc/letsencrypt/live/api.example.com/privkey.pem</span><span class="token punctuation">;</span>
-    <span class="token directive"><span class="token keyword">ssl_protocols</span> TLSv1.2 TLSv1.3</span><span class="token punctuation">;</span>
-    <span class="token directive"><span class="token keyword">location</span> /</span> <span class="token punctuation">{</span>
-        <span class="token directive"><span class="token keyword">proxy_pass</span> http://api:3000</span><span class="token punctuation">;</span>
-        <span class="token directive"><span class="token keyword">proxy_set_header</span> Host <span class="token variable">$host</span></span><span class="token punctuation">;</span>
-        <span class="token directive"><span class="token keyword">proxy_set_header</span> X-Real-IP <span class="token variable">$remote_addr</span></span><span class="token punctuation">;</span>
-        <span class="token directive"><span class="token keyword">proxy_set_header</span> X-Forwarded-For <span class="token variable">$proxy_add_x_forwarded_for</span></span><span class="token punctuation">;</span>
-        <span class="token directive"><span class="token keyword">proxy_set_header</span> X-Forwarded-Proto <span class="token variable">$scheme</span></span><span class="token punctuation">;</span>
-    <span class="token punctuation">}</span>
-<span class="token punctuation">}</span><span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></code></pre>
-
-<p>HTTP 配置中仍需保留 ACME 路径，否则续期验证可能失败。<code>ssl_certificate</code> 后面没有冒号。</p>
+<blockquote>
+<p><strong>安全提醒</strong>：docker 组几乎拥有 root 级别的主机控制能力，只把可信用户加入该组。</p>
+</blockquote>
+<hr>
+<h2 id="二、部署目录、环境变量与拉取镜像">二、部署目录、环境变量与拉取镜像</h2>
+<h3 id="2-1-创建目录结构">2.1 创建目录结构</h3>
+<div class="code-window"><div class="code-window-bar"><span class="code-window-dots" aria-hidden="true"><span></span><span></span><span></span></span><span class="code-window-language">Bash</span><button class="code-copy" type="button" aria-label="复制代码" title="复制代码" hidden><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path data-copy-icon="idle" d="M4 16a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2"></path><rect data-copy-icon="idle" x="8" y="8" width="14" height="14" rx="2"></rect><path data-copy-icon="copied" d="m5 12 4 4L19 6"></path><path data-copy-icon="error" d="m6 6 12 12M18 6 6 18"></path></svg></button></div><pre class="astro-code astro-code-themes github-dark github-light" style="background-color:#24292e;--shiki-light-bg:#fff;color:#e1e4e8;--shiki-light:#24292e; overflow-x: auto;" tabindex="0" data-language="bash"><code><span class="line"><span style="color:#B392F0;--shiki-light:#6F42C1">sudo</span><span style="color:#9ECBFF;--shiki-light:#032F62"> mkdir</span><span style="color:#79B8FF;--shiki-light:#005CC5"> -p</span><span style="color:#9ECBFF;--shiki-light:#032F62"> /opt/backend/nginx/conf.d</span><span style="color:#9ECBFF;--shiki-light:#032F62"> /opt/backend/certbot/www</span><span style="color:#9ECBFF;--shiki-light:#032F62"> /opt/backend/certbot/conf</span></span>
+<span class="line"><span style="color:#B392F0;--shiki-light:#6F42C1">sudo</span><span style="color:#9ECBFF;--shiki-light:#032F62"> chown</span><span style="color:#79B8FF;--shiki-light:#005CC5"> -R</span><span style="color:#9ECBFF;--shiki-light:#032F62"> "</span><span style="color:#E1E4E8;--shiki-light:#24292E">$USER</span><span style="color:#9ECBFF;--shiki-light:#032F62">":"</span><span style="color:#E1E4E8;--shiki-light:#24292E">$USER</span><span style="color:#9ECBFF;--shiki-light:#032F62">"</span><span style="color:#9ECBFF;--shiki-light:#032F62"> /opt/backend</span></span>
+<span class="line"><span style="color:#79B8FF;--shiki-light:#005CC5">cd</span><span style="color:#9ECBFF;--shiki-light:#032F62"> /opt/backend</span></span></code></pre></div>
+<h3 id="2-2-创建环境变量文件">2.2 创建环境变量文件</h3>
+<p>创建 <code>.env</code>：</p>
+<div class="code-window"><div class="code-window-bar"><span class="code-window-dots" aria-hidden="true"><span></span><span></span><span></span></span><span class="code-window-language">纯文本</span><button class="code-copy" type="button" aria-label="复制代码" title="复制代码" hidden><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path data-copy-icon="idle" d="M4 16a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2"></path><rect data-copy-icon="idle" x="8" y="8" width="14" height="14" rx="2"></rect><path data-copy-icon="copied" d="m5 12 4 4L19 6"></path><path data-copy-icon="error" d="m6 6 12 12M18 6 6 18"></path></svg></button></div><pre class="astro-code astro-code-themes github-dark github-light" style="background-color:#24292e;--shiki-light-bg:#fff;color:#e1e4e8;--shiki-light:#24292e; overflow-x: auto;" tabindex="0" data-language="plaintext"><code><span class="line"><span>POSTGRES_USER=app_user</span></span>
+<span class="line"><span>POSTGRES_PASSWORD=REPLACE_WITH_A_LONG_RANDOM_PASSWORD</span></span>
+<span class="line"><span>POSTGRES_DB=app_db</span></span>
+<span class="line"><span>DATABASE_URL=postgresql://app_user:***@postgres:5432/app_db</span></span></code></pre></div>
+<div class="code-window"><div class="code-window-bar"><span class="code-window-dots" aria-hidden="true"><span></span><span></span><span></span></span><span class="code-window-language">Bash</span><button class="code-copy" type="button" aria-label="复制代码" title="复制代码" hidden><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path data-copy-icon="idle" d="M4 16a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2"></path><rect data-copy-icon="idle" x="8" y="8" width="14" height="14" rx="2"></rect><path data-copy-icon="copied" d="m5 12 4 4L19 6"></path><path data-copy-icon="error" d="m6 6 12 12M18 6 6 18"></path></svg></button></div><pre class="astro-code astro-code-themes github-dark github-light" style="background-color:#24292e;--shiki-light-bg:#fff;color:#e1e4e8;--shiki-light:#24292e; overflow-x: auto;" tabindex="0" data-language="bash"><code><span class="line"><span style="color:#B392F0;--shiki-light:#6F42C1">chmod</span><span style="color:#79B8FF;--shiki-light:#005CC5"> 600</span><span style="color:#9ECBFF;--shiki-light:#032F62"> .env</span></span></code></pre></div>
+<h3 id="2-3-拉取镜像">2.3 拉取镜像</h3>
+<p>使用 <strong>Docker Hub Personal Access Token</strong> 登录，然后拉取镜像：</p>
+<div class="code-window"><div class="code-window-bar"><span class="code-window-dots" aria-hidden="true"><span></span><span></span><span></span></span><span class="code-window-language">Bash</span><button class="code-copy" type="button" aria-label="复制代码" title="复制代码" hidden><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path data-copy-icon="idle" d="M4 16a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2"></path><rect data-copy-icon="idle" x="8" y="8" width="14" height="14" rx="2"></rect><path data-copy-icon="copied" d="m5 12 4 4L19 6"></path><path data-copy-icon="error" d="m6 6 12 12M18 6 6 18"></path></svg></button></div><pre class="astro-code astro-code-themes github-dark github-light" style="background-color:#24292e;--shiki-light-bg:#fff;color:#e1e4e8;--shiki-light:#24292e; overflow-x: auto;" tabindex="0" data-language="bash"><code><span class="line"><span style="color:#B392F0;--shiki-light:#6F42C1">docker</span><span style="color:#9ECBFF;--shiki-light:#032F62"> login</span></span>
+<span class="line"><span style="color:#B392F0;--shiki-light:#6F42C1">docker</span><span style="color:#9ECBFF;--shiki-light:#032F62"> pull</span><span style="color:#9ECBFF;--shiki-light:#032F62"> YOUR_DOCKERHUB_USER/backend-api:1.0.0</span></span></code></pre></div>
+<blockquote>
+<p>登录信息保存在当前用户的 <code>~/.docker/config.json</code> 中，不要提交这个文件，也不要把其中的内容复制到脚本里。</p>
+</blockquote>
+<hr>
+<h2 id="三、docker-compose-yml">三、docker-compose.yml</h2>
+<p>创建 <code>/opt/backend/docker-compose.yml</code>：</p>
+<div class="code-window"><div class="code-window-bar"><span class="code-window-dots" aria-hidden="true"><span></span><span></span><span></span></span><span class="code-window-language">YAML</span><button class="code-copy" type="button" aria-label="复制代码" title="复制代码" hidden><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path data-copy-icon="idle" d="M4 16a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2"></path><rect data-copy-icon="idle" x="8" y="8" width="14" height="14" rx="2"></rect><path data-copy-icon="copied" d="m5 12 4 4L19 6"></path><path data-copy-icon="error" d="m6 6 12 12M18 6 6 18"></path></svg></button></div><pre class="astro-code astro-code-themes github-dark github-light" style="background-color:#24292e;--shiki-light-bg:#fff;color:#e1e4e8;--shiki-light:#24292e; overflow-x: auto;" tabindex="0" data-language="yaml"><code><span class="line"><span style="color:#85E89D;--shiki-light:#22863A">services</span><span style="color:#E1E4E8;--shiki-light:#24292E">:</span></span>
+<span class="line"><span style="color:#85E89D;--shiki-light:#22863A">  api</span><span style="color:#E1E4E8;--shiki-light:#24292E">:</span></span>
+<span class="line"><span style="color:#85E89D;--shiki-light:#22863A">    image</span><span style="color:#E1E4E8;--shiki-light:#24292E">: </span><span style="color:#9ECBFF;--shiki-light:#032F62">YOUR_DOCKERHUB_USER/backend-api:1.0.0</span></span>
+<span class="line"><span style="color:#85E89D;--shiki-light:#22863A">    restart</span><span style="color:#E1E4E8;--shiki-light:#24292E">: </span><span style="color:#9ECBFF;--shiki-light:#032F62">unless-stopped</span></span>
+<span class="line"><span style="color:#85E89D;--shiki-light:#22863A">    environment</span><span style="color:#E1E4E8;--shiki-light:#24292E">:</span></span>
+<span class="line"><span style="color:#85E89D;--shiki-light:#22863A">      NODE_ENV</span><span style="color:#E1E4E8;--shiki-light:#24292E">: </span><span style="color:#9ECBFF;--shiki-light:#032F62">production</span></span>
+<span class="line"><span style="color:#85E89D;--shiki-light:#22863A">      DATABASE_URL</span><span style="color:#E1E4E8;--shiki-light:#24292E">: </span><span style="color:#9ECBFF;--shiki-light:#032F62">${DATABASE_URL}</span></span>
+<span class="line"><span style="color:#85E89D;--shiki-light:#22863A">    expose</span><span style="color:#E1E4E8;--shiki-light:#24292E">:</span></span>
+<span class="line"><span style="color:#E1E4E8;--shiki-light:#24292E">      - </span><span style="color:#9ECBFF;--shiki-light:#032F62">"3000"</span></span>
+<span class="line"><span style="color:#85E89D;--shiki-light:#22863A">    depends_on</span><span style="color:#E1E4E8;--shiki-light:#24292E">:</span></span>
+<span class="line"><span style="color:#85E89D;--shiki-light:#22863A">      postgres</span><span style="color:#E1E4E8;--shiki-light:#24292E">:</span></span>
+<span class="line"><span style="color:#85E89D;--shiki-light:#22863A">        condition</span><span style="color:#E1E4E8;--shiki-light:#24292E">: </span><span style="color:#9ECBFF;--shiki-light:#032F62">service_healthy</span></span>
+<span class="line"><span style="color:#85E89D;--shiki-light:#22863A">  postgres</span><span style="color:#E1E4E8;--shiki-light:#24292E">:</span></span>
+<span class="line"><span style="color:#85E89D;--shiki-light:#22863A">    image</span><span style="color:#E1E4E8;--shiki-light:#24292E">: </span><span style="color:#9ECBFF;--shiki-light:#032F62">postgres:16</span></span>
+<span class="line"><span style="color:#85E89D;--shiki-light:#22863A">    restart</span><span style="color:#E1E4E8;--shiki-light:#24292E">: </span><span style="color:#9ECBFF;--shiki-light:#032F62">unless-stopped</span></span>
+<span class="line"><span style="color:#85E89D;--shiki-light:#22863A">    environment</span><span style="color:#E1E4E8;--shiki-light:#24292E">:</span></span>
+<span class="line"><span style="color:#85E89D;--shiki-light:#22863A">      POSTGRES_USER</span><span style="color:#E1E4E8;--shiki-light:#24292E">: </span><span style="color:#9ECBFF;--shiki-light:#032F62">${POSTGRES_USER}</span></span>
+<span class="line"><span style="color:#85E89D;--shiki-light:#22863A">      POSTGRES_PASSWORD</span><span style="color:#E1E4E8;--shiki-light:#24292E">: </span><span style="color:#9ECBFF;--shiki-light:#032F62">${POSTGRES_PASSWORD}</span></span>
+<span class="line"><span style="color:#85E89D;--shiki-light:#22863A">      POSTGRES_DB</span><span style="color:#E1E4E8;--shiki-light:#24292E">: </span><span style="color:#9ECBFF;--shiki-light:#032F62">${POSTGRES_DB}</span></span>
+<span class="line"><span style="color:#85E89D;--shiki-light:#22863A">    volumes</span><span style="color:#E1E4E8;--shiki-light:#24292E">:</span></span>
+<span class="line"><span style="color:#E1E4E8;--shiki-light:#24292E">      - </span><span style="color:#9ECBFF;--shiki-light:#032F62">postgres_data:/var/lib/postgresql/data</span></span>
+<span class="line"><span style="color:#85E89D;--shiki-light:#22863A">    expose</span><span style="color:#E1E4E8;--shiki-light:#24292E">:</span></span>
+<span class="line"><span style="color:#E1E4E8;--shiki-light:#24292E">      - </span><span style="color:#9ECBFF;--shiki-light:#032F62">"5432"</span></span>
+<span class="line"><span style="color:#85E89D;--shiki-light:#22863A">    healthcheck</span><span style="color:#E1E4E8;--shiki-light:#24292E">:</span></span>
+<span class="line"><span style="color:#85E89D;--shiki-light:#22863A">      test</span><span style="color:#E1E4E8;--shiki-light:#24292E">: [</span><span style="color:#9ECBFF;--shiki-light:#032F62">"CMD-SHELL"</span><span style="color:#E1E4E8;--shiki-light:#24292E">, </span><span style="color:#9ECBFF;--shiki-light:#032F62">"pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"</span><span style="color:#E1E4E8;--shiki-light:#24292E">]</span></span>
+<span class="line"><span style="color:#85E89D;--shiki-light:#22863A">      interval</span><span style="color:#E1E4E8;--shiki-light:#24292E">: </span><span style="color:#9ECBFF;--shiki-light:#032F62">10s</span></span>
+<span class="line"><span style="color:#85E89D;--shiki-light:#22863A">      timeout</span><span style="color:#E1E4E8;--shiki-light:#24292E">: </span><span style="color:#9ECBFF;--shiki-light:#032F62">5s</span></span>
+<span class="line"><span style="color:#85E89D;--shiki-light:#22863A">      retries</span><span style="color:#E1E4E8;--shiki-light:#24292E">: </span><span style="color:#79B8FF;--shiki-light:#005CC5">5</span></span>
+<span class="line"><span style="color:#85E89D;--shiki-light:#22863A">  nginx</span><span style="color:#E1E4E8;--shiki-light:#24292E">:</span></span>
+<span class="line"><span style="color:#85E89D;--shiki-light:#22863A">    image</span><span style="color:#E1E4E8;--shiki-light:#24292E">: </span><span style="color:#9ECBFF;--shiki-light:#032F62">nginx:1.27-alpine</span></span>
+<span class="line"><span style="color:#85E89D;--shiki-light:#22863A">    restart</span><span style="color:#E1E4E8;--shiki-light:#24292E">: </span><span style="color:#9ECBFF;--shiki-light:#032F62">unless-stopped</span></span>
+<span class="line"><span style="color:#85E89D;--shiki-light:#22863A">    ports</span><span style="color:#E1E4E8;--shiki-light:#24292E">:</span></span>
+<span class="line"><span style="color:#E1E4E8;--shiki-light:#24292E">      - </span><span style="color:#9ECBFF;--shiki-light:#032F62">"80:80"</span></span>
+<span class="line"><span style="color:#E1E4E8;--shiki-light:#24292E">      - </span><span style="color:#9ECBFF;--shiki-light:#032F62">"443:443"</span></span>
+<span class="line"><span style="color:#85E89D;--shiki-light:#22863A">    volumes</span><span style="color:#E1E4E8;--shiki-light:#24292E">:</span></span>
+<span class="line"><span style="color:#E1E4E8;--shiki-light:#24292E">      - </span><span style="color:#9ECBFF;--shiki-light:#032F62">./nginx/conf.d:/etc/nginx/conf.d:ro</span></span>
+<span class="line"><span style="color:#E1E4E8;--shiki-light:#24292E">      - </span><span style="color:#9ECBFF;--shiki-light:#032F62">./certbot/www:/var/www/certbot:ro</span></span>
+<span class="line"><span style="color:#E1E4E8;--shiki-light:#24292E">      - </span><span style="color:#9ECBFF;--shiki-light:#032F62">./certbot/conf:/etc/letsencrypt:ro</span></span>
+<span class="line"><span style="color:#85E89D;--shiki-light:#22863A">    depends_on</span><span style="color:#E1E4E8;--shiki-light:#24292E">:</span></span>
+<span class="line"><span style="color:#E1E4E8;--shiki-light:#24292E">      - </span><span style="color:#9ECBFF;--shiki-light:#032F62">api</span></span>
+<span class="line"><span style="color:#85E89D;--shiki-light:#22863A">  certbot</span><span style="color:#E1E4E8;--shiki-light:#24292E">:</span></span>
+<span class="line"><span style="color:#85E89D;--shiki-light:#22863A">    image</span><span style="color:#E1E4E8;--shiki-light:#24292E">: </span><span style="color:#9ECBFF;--shiki-light:#032F62">certbot/certbot:latest</span></span>
+<span class="line"><span style="color:#85E89D;--shiki-light:#22863A">    volumes</span><span style="color:#E1E4E8;--shiki-light:#24292E">:</span></span>
+<span class="line"><span style="color:#E1E4E8;--shiki-light:#24292E">      - </span><span style="color:#9ECBFF;--shiki-light:#032F62">./certbot/www:/var/www/certbot</span></span>
+<span class="line"><span style="color:#E1E4E8;--shiki-light:#24292E">      - </span><span style="color:#9ECBFF;--shiki-light:#032F62">./certbot/conf:/etc/letsencrypt</span></span>
+<span class="line"><span style="color:#85E89D;--shiki-light:#22863A">volumes</span><span style="color:#E1E4E8;--shiki-light:#24292E">:</span></span>
+<span class="line"><span style="color:#85E89D;--shiki-light:#22863A">  postgres_data</span><span style="color:#E1E4E8;--shiki-light:#24292E">:</span></span></code></pre></div>
+<blockquote>
+<p><strong>注意</strong>：API 和 PostgreSQL 只使用 <code>expose</code>，端口仅在 Compose 内部网络中可见；Nginx 才通过 <code>ports</code> 向公网开放 80/443。数据库保存在命名 volume 中。除非确实要删除数据库，否则不要执行 <code>docker compose down -v</code>。</p>
+</blockquote>
+<hr>
+<h2 id="四、HTTP、Nginx-与证书">四、HTTP、Nginx 与证书</h2>
+<h3 id="4-1-首次-HTTP-配置">4.1 首次 HTTP 配置</h3>
+<p>第一次启动时还没有证书，先创建一份只监听 HTTP 的 <code>nginx/conf.d/api.conf</code>：</p>
+<div class="code-window"><div class="code-window-bar"><span class="code-window-dots" aria-hidden="true"><span></span><span></span><span></span></span><span class="code-window-language">Nginx</span><button class="code-copy" type="button" aria-label="复制代码" title="复制代码" hidden><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path data-copy-icon="idle" d="M4 16a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2"></path><rect data-copy-icon="idle" x="8" y="8" width="14" height="14" rx="2"></rect><path data-copy-icon="copied" d="m5 12 4 4L19 6"></path><path data-copy-icon="error" d="m6 6 12 12M18 6 6 18"></path></svg></button></div><pre class="astro-code astro-code-themes github-dark github-light" style="background-color:#24292e;--shiki-light-bg:#fff;color:#e1e4e8;--shiki-light:#24292e; overflow-x: auto;" tabindex="0" data-language="nginx"><code><span class="line"><span style="color:#F97583;--shiki-light:#D73A49">server</span><span style="color:#E1E4E8;--shiki-light:#24292E"> {</span></span>
+<span class="line"><span style="color:#F97583;--shiki-light:#D73A49">    listen </span><span style="color:#79B8FF;--shiki-light:#005CC5">80</span><span style="color:#E1E4E8;--shiki-light:#24292E">;</span></span>
+<span class="line"><span style="color:#F97583;--shiki-light:#D73A49">    server_name </span><span style="color:#E1E4E8;--shiki-light:#24292E">api.example.com;</span></span>
+<span class="line"><span style="color:#F97583;--shiki-light:#D73A49">    location</span><span style="color:#B392F0;--shiki-light:#6F42C1"> /.well-known/acme-challenge/ </span><span style="color:#E1E4E8;--shiki-light:#24292E">{</span><span style="color:#F97583;--shiki-light:#D73A49"> root </span><span style="color:#E1E4E8;--shiki-light:#24292E">/var/www/certbot; }</span></span>
+<span class="line"><span style="color:#F97583;--shiki-light:#D73A49">    location</span><span style="color:#B392F0;--shiki-light:#6F42C1"> / </span><span style="color:#E1E4E8;--shiki-light:#24292E">{</span></span>
+<span class="line"><span style="color:#F97583;--shiki-light:#D73A49">        proxy_pass </span><span style="color:#E1E4E8;--shiki-light:#24292E">http://api:3000;</span></span>
+<span class="line"><span style="color:#F97583;--shiki-light:#D73A49">        proxy_set_header </span><span style="color:#E1E4E8;--shiki-light:#24292E">Host $host;</span></span>
+<span class="line"><span style="color:#F97583;--shiki-light:#D73A49">        proxy_set_header </span><span style="color:#E1E4E8;--shiki-light:#24292E">X-Real-IP $remote_addr;</span></span>
+<span class="line"><span style="color:#F97583;--shiki-light:#D73A49">        proxy_set_header </span><span style="color:#E1E4E8;--shiki-light:#24292E">X-Forwarded-For $proxy_add_x_forwarded_for;</span></span>
+<span class="line"><span style="color:#F97583;--shiki-light:#D73A49">        proxy_set_header </span><span style="color:#E1E4E8;--shiki-light:#24292E">X-Forwarded-Proto $scheme;</span></span>
+<span class="line"><span style="color:#E1E4E8;--shiki-light:#24292E">    }</span></span>
+<span class="line"><span style="color:#E1E4E8;--shiki-light:#24292E">}</span></span></code></pre></div>
+<p>把示例域名换成自己的域名，然后启动服务：</p>
+<div class="code-window"><div class="code-window-bar"><span class="code-window-dots" aria-hidden="true"><span></span><span></span><span></span></span><span class="code-window-language">Bash</span><button class="code-copy" type="button" aria-label="复制代码" title="复制代码" hidden><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path data-copy-icon="idle" d="M4 16a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2"></path><rect data-copy-icon="idle" x="8" y="8" width="14" height="14" rx="2"></rect><path data-copy-icon="copied" d="m5 12 4 4L19 6"></path><path data-copy-icon="error" d="m6 6 12 12M18 6 6 18"></path></svg></button></div><pre class="astro-code astro-code-themes github-dark github-light" style="background-color:#24292e;--shiki-light-bg:#fff;color:#e1e4e8;--shiki-light:#24292e; overflow-x: auto;" tabindex="0" data-language="bash"><code><span class="line"><span style="color:#B392F0;--shiki-light:#6F42C1">docker</span><span style="color:#9ECBFF;--shiki-light:#032F62"> compose</span><span style="color:#9ECBFF;--shiki-light:#032F62"> pull</span></span>
+<span class="line"><span style="color:#B392F0;--shiki-light:#6F42C1">docker</span><span style="color:#9ECBFF;--shiki-light:#032F62"> compose</span><span style="color:#9ECBFF;--shiki-light:#032F62"> up</span><span style="color:#79B8FF;--shiki-light:#005CC5"> -d</span></span>
+<span class="line"><span style="color:#B392F0;--shiki-light:#6F42C1">curl</span><span style="color:#79B8FF;--shiki-light:#005CC5"> -i</span><span style="color:#9ECBFF;--shiki-light:#032F62"> http://api.example.com/health</span></span></code></pre></div>
+<h3 id="4-2-申请-SSL-证书">4.2 申请 SSL 证书</h3>
+<div class="code-window"><div class="code-window-bar"><span class="code-window-dots" aria-hidden="true"><span></span><span></span><span></span></span><span class="code-window-language">Bash</span><button class="code-copy" type="button" aria-label="复制代码" title="复制代码" hidden><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path data-copy-icon="idle" d="M4 16a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2"></path><rect data-copy-icon="idle" x="8" y="8" width="14" height="14" rx="2"></rect><path data-copy-icon="copied" d="m5 12 4 4L19 6"></path><path data-copy-icon="error" d="m6 6 12 12M18 6 6 18"></path></svg></button></div><pre class="astro-code astro-code-themes github-dark github-light" style="background-color:#24292e;--shiki-light-bg:#fff;color:#e1e4e8;--shiki-light:#24292e; overflow-x: auto;" tabindex="0" data-language="bash"><code><span class="line"><span style="color:#B392F0;--shiki-light:#6F42C1">docker</span><span style="color:#9ECBFF;--shiki-light:#032F62"> compose</span><span style="color:#9ECBFF;--shiki-light:#032F62"> run</span><span style="color:#79B8FF;--shiki-light:#005CC5"> --rm</span><span style="color:#9ECBFF;--shiki-light:#032F62"> certbot</span><span style="color:#9ECBFF;--shiki-light:#032F62"> certonly</span><span style="color:#79B8FF;--shiki-light:#005CC5"> \</span></span>
+<span class="line"><span style="color:#79B8FF;--shiki-light:#005CC5">  --webroot</span><span style="color:#79B8FF;--shiki-light:#005CC5"> --webroot-path=/var/www/certbot</span><span style="color:#79B8FF;--shiki-light:#005CC5"> \</span></span>
+<span class="line"><span style="color:#79B8FF;--shiki-light:#005CC5">  --email</span><span style="color:#9ECBFF;--shiki-light:#032F62"> YOUR_EMAIL@example.com</span><span style="color:#79B8FF;--shiki-light:#005CC5"> --agree-tos</span><span style="color:#79B8FF;--shiki-light:#005CC5"> --no-eff-email</span><span style="color:#79B8FF;--shiki-light:#005CC5"> \</span></span>
+<span class="line"><span style="color:#79B8FF;--shiki-light:#005CC5">  -d</span><span style="color:#9ECBFF;--shiki-light:#032F62"> api.example.com</span></span></code></pre></div>
+<h3 id="4-3-替换为-HTTPS-配置">4.3 替换为 HTTPS 配置</h3>
+<p>证书签发成功后，把 <code>nginx/conf.d/api.conf</code> 更新为：</p>
+<div class="code-window"><div class="code-window-bar"><span class="code-window-dots" aria-hidden="true"><span></span><span></span><span></span></span><span class="code-window-language">Nginx</span><button class="code-copy" type="button" aria-label="复制代码" title="复制代码" hidden><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path data-copy-icon="idle" d="M4 16a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2"></path><rect data-copy-icon="idle" x="8" y="8" width="14" height="14" rx="2"></rect><path data-copy-icon="copied" d="m5 12 4 4L19 6"></path><path data-copy-icon="error" d="m6 6 12 12M18 6 6 18"></path></svg></button></div><pre class="astro-code astro-code-themes github-dark github-light" style="background-color:#24292e;--shiki-light-bg:#fff;color:#e1e4e8;--shiki-light:#24292e; overflow-x: auto;" tabindex="0" data-language="nginx"><code><span class="line"><span style="color:#F97583;--shiki-light:#D73A49">server</span><span style="color:#E1E4E8;--shiki-light:#24292E"> {</span></span>
+<span class="line"><span style="color:#F97583;--shiki-light:#D73A49">    listen </span><span style="color:#79B8FF;--shiki-light:#005CC5">80</span><span style="color:#E1E4E8;--shiki-light:#24292E">;</span></span>
+<span class="line"><span style="color:#F97583;--shiki-light:#D73A49">    server_name </span><span style="color:#E1E4E8;--shiki-light:#24292E">api.example.com;</span></span>
+<span class="line"><span style="color:#F97583;--shiki-light:#D73A49">    location</span><span style="color:#B392F0;--shiki-light:#6F42C1"> /.well-known/acme-challenge/ </span><span style="color:#E1E4E8;--shiki-light:#24292E">{</span><span style="color:#F97583;--shiki-light:#D73A49"> root </span><span style="color:#E1E4E8;--shiki-light:#24292E">/var/www/certbot; }</span></span>
+<span class="line"><span style="color:#F97583;--shiki-light:#D73A49">    location</span><span style="color:#B392F0;--shiki-light:#6F42C1"> / </span><span style="color:#E1E4E8;--shiki-light:#24292E">{ </span><span style="color:#F97583;--shiki-light:#D73A49">return</span><span style="color:#79B8FF;--shiki-light:#005CC5"> 301</span><span style="color:#E1E4E8;--shiki-light:#24292E"> https://$host$request_uri; }</span></span>
+<span class="line"><span style="color:#E1E4E8;--shiki-light:#24292E">}</span></span>
+<span class="line"><span style="color:#F97583;--shiki-light:#D73A49">server</span><span style="color:#E1E4E8;--shiki-light:#24292E"> {</span></span>
+<span class="line"><span style="color:#F97583;--shiki-light:#D73A49">    listen </span><span style="color:#79B8FF;--shiki-light:#005CC5">443</span><span style="color:#E1E4E8;--shiki-light:#24292E"> ssl;</span></span>
+<span class="line"><span style="color:#F97583;--shiki-light:#D73A49">    server_name </span><span style="color:#E1E4E8;--shiki-light:#24292E">api.example.com;</span></span>
+<span class="line"><span style="color:#F97583;--shiki-light:#D73A49">    ssl_certificate </span><span style="color:#E1E4E8;--shiki-light:#24292E">/etc/letsencrypt/live/api.example.com/fullchain.pem;</span></span>
+<span class="line"><span style="color:#F97583;--shiki-light:#D73A49">    ssl_certificate_key </span><span style="color:#E1E4E8;--shiki-light:#24292E">/etc/letsencrypt/live/api.example.com/privkey.pem;</span></span>
+<span class="line"><span style="color:#F97583;--shiki-light:#D73A49">    ssl_protocols </span><span style="color:#E1E4E8;--shiki-light:#24292E">TLSv1.2 TLSv1.3;</span></span>
+<span class="line"><span style="color:#F97583;--shiki-light:#D73A49">    location</span><span style="color:#B392F0;--shiki-light:#6F42C1"> / </span><span style="color:#E1E4E8;--shiki-light:#24292E">{</span></span>
+<span class="line"><span style="color:#F97583;--shiki-light:#D73A49">        proxy_pass </span><span style="color:#E1E4E8;--shiki-light:#24292E">http://api:3000;</span></span>
+<span class="line"><span style="color:#F97583;--shiki-light:#D73A49">        proxy_set_header </span><span style="color:#E1E4E8;--shiki-light:#24292E">Host $host;</span></span>
+<span class="line"><span style="color:#F97583;--shiki-light:#D73A49">        proxy_set_header </span><span style="color:#E1E4E8;--shiki-light:#24292E">X-Real-IP $remote_addr;</span></span>
+<span class="line"><span style="color:#F97583;--shiki-light:#D73A49">        proxy_set_header </span><span style="color:#E1E4E8;--shiki-light:#24292E">X-Forwarded-For $proxy_add_x_forwarded_for;</span></span>
+<span class="line"><span style="color:#F97583;--shiki-light:#D73A49">        proxy_set_header </span><span style="color:#E1E4E8;--shiki-light:#24292E">X-Forwarded-Proto $scheme;</span></span>
+<span class="line"><span style="color:#E1E4E8;--shiki-light:#24292E">    }</span></span>
+<span class="line"><span style="color:#E1E4E8;--shiki-light:#24292E">}</span></span></code></pre></div>
+<blockquote>
+<p><strong>注意</strong>：保留 ACME 路径，否则续期验证可能失败。<code>ssl_certificate</code> 后面没有冒号。</p>
+</blockquote>
 <p>重新加载 Nginx：</p>
-<pre class="line-numbers language-bash" data-language="bash"><code class="language-bash"><span class="token function">docker</span> compose <span class="token builtin class-name">exec</span> nginx nginx <span class="token parameter variable">-t</span>
-<span class="token function">docker</span> compose <span class="token builtin class-name">exec</span> nginx nginx <span class="token parameter variable">-s</span> reload
-<span class="token function">curl</span> <span class="token parameter variable">-I</span> http://api.example.com/health
-<span class="token function">curl</span> <span class="token parameter variable">-i</span> https://api.example.com/health<span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span></span></code></pre>
-
-<h2 id="五、维护证书和-API-版本"><a href="#五、维护证书和-API-版本" class="headerlink" title="五、维护证书和 API 版本"></a>五、维护证书和 API 版本</h2><h3 id="5-1-设置-Certbot-自动续期"><a href="#5-1-设置-Certbot-自动续期" class="headerlink" title="5.1 设置 Certbot 自动续期"></a>5.1 设置 Certbot 自动续期</h3><p>运行 <code>crontab -e</code>，加入下面这行，让 Certbot 定期检查并续期证书：</p>
-<pre class="line-numbers language-cron" data-language="cron"><code class="language-cron">17 3 * * * cd /opt/backend &amp;&amp; docker compose run --rm certbot renew --quiet &amp;&amp; docker compose exec -T nginx nginx -s reload<span aria-hidden="true" class="line-numbers-rows"><span></span></span></code></pre>
-
+<div class="code-window"><div class="code-window-bar"><span class="code-window-dots" aria-hidden="true"><span></span><span></span><span></span></span><span class="code-window-language">Bash</span><button class="code-copy" type="button" aria-label="复制代码" title="复制代码" hidden><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path data-copy-icon="idle" d="M4 16a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2"></path><rect data-copy-icon="idle" x="8" y="8" width="14" height="14" rx="2"></rect><path data-copy-icon="copied" d="m5 12 4 4L19 6"></path><path data-copy-icon="error" d="m6 6 12 12M18 6 6 18"></path></svg></button></div><pre class="astro-code astro-code-themes github-dark github-light" style="background-color:#24292e;--shiki-light-bg:#fff;color:#e1e4e8;--shiki-light:#24292e; overflow-x: auto;" tabindex="0" data-language="bash"><code><span class="line"><span style="color:#B392F0;--shiki-light:#6F42C1">docker</span><span style="color:#9ECBFF;--shiki-light:#032F62"> compose</span><span style="color:#9ECBFF;--shiki-light:#032F62"> exec</span><span style="color:#9ECBFF;--shiki-light:#032F62"> nginx</span><span style="color:#9ECBFF;--shiki-light:#032F62"> nginx</span><span style="color:#79B8FF;--shiki-light:#005CC5"> -t</span></span>
+<span class="line"><span style="color:#B392F0;--shiki-light:#6F42C1">docker</span><span style="color:#9ECBFF;--shiki-light:#032F62"> compose</span><span style="color:#9ECBFF;--shiki-light:#032F62"> exec</span><span style="color:#9ECBFF;--shiki-light:#032F62"> nginx</span><span style="color:#9ECBFF;--shiki-light:#032F62"> nginx</span><span style="color:#79B8FF;--shiki-light:#005CC5"> -s</span><span style="color:#9ECBFF;--shiki-light:#032F62"> reload</span></span>
+<span class="line"><span style="color:#B392F0;--shiki-light:#6F42C1">curl</span><span style="color:#79B8FF;--shiki-light:#005CC5"> -I</span><span style="color:#9ECBFF;--shiki-light:#032F62"> http://api.example.com/health</span></span>
+<span class="line"><span style="color:#B392F0;--shiki-light:#6F42C1">curl</span><span style="color:#79B8FF;--shiki-light:#005CC5"> -i</span><span style="color:#9ECBFF;--shiki-light:#032F62"> https://api.example.com/health</span></span></code></pre></div>
+<hr>
+<h2 id="五、自动续期与更新">五、自动续期与更新</h2>
+<h3 id="5-1-Certbot-自动续期">5.1 Certbot 自动续期</h3>
+<p>运行 <code>crontab -e</code>，加入下面这行：</p>
+<div class="code-window"><div class="code-window-bar"><span class="code-window-dots" aria-hidden="true"><span></span><span></span><span></span></span><span class="code-window-language">纯文本</span><button class="code-copy" type="button" aria-label="复制代码" title="复制代码" hidden><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path data-copy-icon="idle" d="M4 16a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2"></path><rect data-copy-icon="idle" x="8" y="8" width="14" height="14" rx="2"></rect><path data-copy-icon="copied" d="m5 12 4 4L19 6"></path><path data-copy-icon="error" d="m6 6 12 12M18 6 6 18"></path></svg></button></div><pre class="astro-code astro-code-themes github-dark github-light" style="background-color:#24292e;--shiki-light-bg:#fff;color:#e1e4e8;--shiki-light:#24292e; overflow-x: auto;" tabindex="0" data-language="plaintext"><code><span class="line"><span>17 3 * * * cd /opt/backend &#x26;&#x26; docker compose run --rm certbot renew --quiet &#x26;&#x26; docker compose exec -T nginx nginx -s reload</span></span></code></pre></div>
 <p>演练续期：</p>
-<pre class="line-numbers language-bash" data-language="bash"><code class="language-bash"><span class="token function">docker</span> compose run <span class="token parameter variable">--rm</span> certbot renew --dry-run<span aria-hidden="true" class="line-numbers-rows"><span></span></span></code></pre>
-
-<h3 id="5-2-发布-API-新版本"><a href="#5-2-发布-API-新版本" class="headerlink" title="5.2 发布 API 新版本"></a>5.2 发布 API 新版本</h3><p>发布新版本时，先把 Compose 文件中的 API 镜像标签改为新版本，再拉取镜像并重建 API 容器：</p>
-<pre class="line-numbers language-bash" data-language="bash"><code class="language-bash"><span class="token function">docker</span> compose pull api
-<span class="token function">docker</span> compose up <span class="token parameter variable">-d</span> api
-<span class="token function">docker</span> compose logs <span class="token parameter variable">--tail</span><span class="token operator">=</span><span class="token number">100</span> api
-<span class="token function">curl</span> <span class="token parameter variable">-fsS</span> https://api.example.com/health<span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span></span></code></pre>
-
+<div class="code-window"><div class="code-window-bar"><span class="code-window-dots" aria-hidden="true"><span></span><span></span><span></span></span><span class="code-window-language">Bash</span><button class="code-copy" type="button" aria-label="复制代码" title="复制代码" hidden><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path data-copy-icon="idle" d="M4 16a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2"></path><rect data-copy-icon="idle" x="8" y="8" width="14" height="14" rx="2"></rect><path data-copy-icon="copied" d="m5 12 4 4L19 6"></path><path data-copy-icon="error" d="m6 6 12 12M18 6 6 18"></path></svg></button></div><pre class="astro-code astro-code-themes github-dark github-light" style="background-color:#24292e;--shiki-light-bg:#fff;color:#e1e4e8;--shiki-light:#24292e; overflow-x: auto;" tabindex="0" data-language="bash"><code><span class="line"><span style="color:#B392F0;--shiki-light:#6F42C1">docker</span><span style="color:#9ECBFF;--shiki-light:#032F62"> compose</span><span style="color:#9ECBFF;--shiki-light:#032F62"> run</span><span style="color:#79B8FF;--shiki-light:#005CC5"> --rm</span><span style="color:#9ECBFF;--shiki-light:#032F62"> certbot</span><span style="color:#9ECBFF;--shiki-light:#032F62"> renew</span><span style="color:#79B8FF;--shiki-light:#005CC5"> --dry-run</span></span></code></pre></div>
+<h3 id="5-2-更新-API-镜像">5.2 更新 API 镜像</h3>
+<p>发布新版本时，先修改 Compose 文件中的 API 镜像标签，再执行：</p>
+<div class="code-window"><div class="code-window-bar"><span class="code-window-dots" aria-hidden="true"><span></span><span></span><span></span></span><span class="code-window-language">Bash</span><button class="code-copy" type="button" aria-label="复制代码" title="复制代码" hidden><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path data-copy-icon="idle" d="M4 16a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2"></path><rect data-copy-icon="idle" x="8" y="8" width="14" height="14" rx="2"></rect><path data-copy-icon="copied" d="m5 12 4 4L19 6"></path><path data-copy-icon="error" d="m6 6 12 12M18 6 6 18"></path></svg></button></div><pre class="astro-code astro-code-themes github-dark github-light" style="background-color:#24292e;--shiki-light-bg:#fff;color:#e1e4e8;--shiki-light:#24292e; overflow-x: auto;" tabindex="0" data-language="bash"><code><span class="line"><span style="color:#B392F0;--shiki-light:#6F42C1">docker</span><span style="color:#9ECBFF;--shiki-light:#032F62"> compose</span><span style="color:#9ECBFF;--shiki-light:#032F62"> pull</span><span style="color:#9ECBFF;--shiki-light:#032F62"> api</span></span>
+<span class="line"><span style="color:#B392F0;--shiki-light:#6F42C1">docker</span><span style="color:#9ECBFF;--shiki-light:#032F62"> compose</span><span style="color:#9ECBFF;--shiki-light:#032F62"> up</span><span style="color:#79B8FF;--shiki-light:#005CC5"> -d</span><span style="color:#9ECBFF;--shiki-light:#032F62"> api</span></span>
+<span class="line"><span style="color:#B392F0;--shiki-light:#6F42C1">docker</span><span style="color:#9ECBFF;--shiki-light:#032F62"> compose</span><span style="color:#9ECBFF;--shiki-light:#032F62"> logs</span><span style="color:#79B8FF;--shiki-light:#005CC5"> --tail=100</span><span style="color:#9ECBFF;--shiki-light:#032F62"> api</span></span>
+<span class="line"><span style="color:#B392F0;--shiki-light:#6F42C1">curl</span><span style="color:#79B8FF;--shiki-light:#005CC5"> -fsS</span><span style="color:#9ECBFF;--shiki-light:#032F62"> https://api.example.com/health</span></span></code></pre></div>
 <p>需要回滚时，把标签改回旧版本，再重新启动 API。</p>
 <hr>
-<h2 id="总结"><a href="#总结" class="headerlink" title="总结"></a>总结</h2><p>现在，API 和 PostgreSQL 运行在 Compose 内部网络中，公网请求由 Nginx 转发，Certbot 负责续期证书。这套配置可以作为单机部署的起点；数据库备份和日志管理还需要单独配置。</p>
-<p>后续还可以补充：</p>
+<h2 id="总结">总结</h2>
+<p>现在，API 和 PostgreSQL 跑在 Compose 内部网络中，公网请求由 Nginx 转发，证书则交给 Certbot 续期。这套配置可以作为单机部署的起点，但数据库备份和日志管理还得单独补上。</p>
+<p>接下来可以补充：</p>
 <ul>
 <li>PostgreSQL 异地备份策略</li>
 <li>Docker 日志轮转配置</li>
 <li>Docker Compose 健康检查告警</li>
-</ul>
-
-    </div>
-
-    
-    
-    
-
-    <footer class="post-footer">
-          <div class="post-tags">
-              <a href="/tags/Docker/" rel="tag"># Docker</a>
-              <a href="/tags/DevOps/" rel="tag"># DevOps</a>
-              <a href="/tags/Nginx/" rel="tag"># Nginx</a>
-              <a href="/tags/HTTPS/" rel="tag"># HTTPS</a>
-          </div>
-
-        
-
-          <div class="post-nav">
-            <div class="post-nav-item">
-                <a href="/posts/2026/07/18/9e7d1a5f/" rel="prev" title="单台 VPS 部署 API（上）：环境准备与 Docker Hub 镜像发布">
-                  <i class="fa fa-angle-left"></i> 单台 VPS 部署 API（上）：环境准备与 Docker Hub 镜像发布
-                </a>
-            </div>
-            <div class="post-nav-item">
-                <a href="/posts/2026/08/04/bf63960/" rel="next" title="LLM Call 到底做了什么：一次推理，不是一次任务执行">
-                  LLM Call 到底做了什么：一次推理，不是一次任务执行 <i class="fa fa-angle-right"></i>
-                </a>
-            </div>
-          </div>
-    </footer>
-  </article>
-</div>
-
-
-
-
-
-
-    <div class="comments" id="waline"></div>
-</div>
-  </main>
-
-  <footer class="footer">
-    <div class="footer-inner">
-
-  <div class="copyright">
-    &copy; 2021 – 
-    <span itemprop="copyrightYear">2026</span>
-    <span class="with-love">
-      <i class="fa fa-heart"></i>
-    </span>
-    <span class="author" itemprop="copyrightHolder">D&J</span>
-  </div>
-
-    </div>
-  </footer>
-
-  
-  <div class="toggle sidebar-toggle" role="button">
-    <span class="toggle-line"></span>
-    <span class="toggle-line"></span>
-    <span class="toggle-line"></span>
-  </div>
-  <div class="sidebar-dimmer"></div>
-  <div class="back-to-top" role="button" aria-label="返回顶部">
-    <i class="fa fa-arrow-up fa-lg"></i>
-    <span>0%</span>
-  </div>
-  <div class="reading-progress-bar"></div>
-
-<noscript>
-  <div class="noscript-warning">Theme NexT works best with JavaScript enabled</div>
-</noscript>
-
-
-  
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js" integrity="sha256-XL2inqUJaslATFnHdJOi9GfQ60on8Wx1C2H8DYiN1xY=" crossorigin="anonymous"></script>
-<script src="/js/comments.js"></script><script src="/js/utils.js"></script><script src="/js/motion.js"></script><script src="/js/sidebar.js"></script><script src="/js/next-boot.js"></script>
-
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/hexo-generator-searchdb/1.4.1/search.js" integrity="sha256-1kfA5uHPf65M5cphT2dvymhkuyHPQp5A53EGZOnOLmc=" crossorigin="anonymous"></script>
-<script src="/js/third-party/search/local-search.js"></script>
-
-
-  <script class="next-config" data-name="mermaid" type="application/json">{"enable":true,"theme":{"light":"default","dark":"dark"},"js":{"url":"https://cdnjs.cloudflare.com/ajax/libs/mermaid/11.4.0/mermaid.min.js","integrity":"sha256-G8ouPAnw4zzMbnAenHnVz6h9XpKbNdOkrqTh7AadyHs="}}</script>
-  <script src="/js/third-party/tags/mermaid.js"></script>
-
-
-
-
-
-  
-
-
-
-
-<script class="next-config" data-name="waline" type="application/json">{"lang":"zh-CN","enable":true,"serverURL":"https://blog-waline-git-main-breakzeros-projects.vercel.app","cssUrl":"https://unpkg.com/@waline/client@v2/dist/waline.css","commentCount":false,"pageview":false,"dark":"auto","imageUploader":false,"copyright":false,"search":false,"meta":["nick","mail"],"requiredMeta":["nick"],"el":"#waline","comment":true,"libUrl":"//unpkg.com/@waline/client@v2/dist/waline.js","path":"/posts/2026/07/18/c8b3f21e/"}</script>
-<link rel="stylesheet" href="https://unpkg.com/@waline/client@v2/dist/waline.css">
-<script>
-document.addEventListener('page:loaded', () => {
-  NexT.utils.loadComments(CONFIG.waline.el).then(() =>
-    NexT.utils.getScript(CONFIG.waline.libUrl, { condition: window.Waline })
-  ).then(() => 
-    Waline.init(Object.assign({}, CONFIG.waline,{ el: document.querySelector(CONFIG.waline.el) }))
-  );
-});
-</script>
-
-<script async>window.onload=function(){var a=document.createElement('script'),b=document.getElementsByTagName('script')[0];a.type='text/javascript',a.async=!0,a.src='/sw-register.js?v='+Date.now(),b.parentNode.insertBefore(a,b)};</script></body></html>
+</ul></div></article><script type="module">var e=document.querySelector(`.post-body`);if(e){let t=document.createElement(`span`);t.className=`sr-only`,t.setAttribute(`role`,`status`),t.setAttribute(`aria-live`,`polite`),e.append(t);let n=new WeakMap,r=!1,i;function a(e){let t=document.activeElement instanceof HTMLElement?document.activeElement:null,n=window.getSelection(),r=n?Array.from({length:n.rangeCount},(e,t)=>n.getRangeAt(t).cloneRange()):[],i=document.createElement(`textarea`);i.value=e,i.setAttribute(`readonly`,``),i.style.position=`fixed`,i.style.opacity=`0`,document.body.append(i);try{return i.focus({preventScroll:!0}),i.select(),document.execCommand(`copy`)}catch{return!1}finally{i.remove(),t?.focus({preventScroll:!0}),n&&(n.removeAllRanges(),r.forEach(e=>n.addRange(e)))}}e.querySelectorAll(`.code-copy`).forEach(e=>{e.hidden=!1}),e.addEventListener(`click`,async o=>{let s=o.target;if(!(s instanceof Element))return;let c=s.closest(`.code-copy`);if(!c||!e.contains(c))return;let l=c.closest(`.code-window`)?.querySelector(`:scope > pre > code`);if(!l||r)return;r=!0,window.clearTimeout(n.get(c));let u=!1;try{navigator.clipboard?.writeText?(await navigator.clipboard.writeText(l.textContent||``),u=!0):u=a(l.textContent||``)}catch{u=a(l.textContent||``)}finally{r=!1}c.dataset.state=u?`copied`:`error`,c.title=u?`已复制`:`复制失败`,window.clearTimeout(i),t.textContent=u?`代码已复制`:`代码复制失败`,i=window.setTimeout(()=>{t.textContent=``},2e3),n.set(c,window.setTimeout(()=>{delete c.dataset.state,c.title=`复制代码`},2e3))})}</script><script type="module" src="/_astro/_...slug_.astro_astro_type_script_index_1_lang.Diuwmarm.js"></script></main><footer class="site-footer"><div class="footer-rule">© 2026 <a href="/">D&amp;JのZONE</a></div><nav class="footer-nav" aria-label="页脚导航"><a href="/about/">关于</a></nav></footer></div><script type="module">var e=document.querySelector(`.menu-toggle`);function t(t){e?.setAttribute(`aria-expanded`,String(t)),e?.setAttribute(`aria-label`,t?`关闭菜单`:`打开菜单`),document.querySelector(`#menu`)?.classList.toggle(`is-visible`,t)}e?.addEventListener(`click`,()=>{let n=e.getAttribute(`aria-expanded`)!==`true`;t(n),n&&document.querySelector(`#menu a`)?.focus()}),document.addEventListener(`keydown`,n=>{n.key===`Escape`&&e?.getAttribute(`aria-expanded`)===`true`&&(t(!1),e.focus())});var n=document.querySelector(`.theme-toggle`);function r(){let e=document.documentElement.classList.contains(`dark`);n?.setAttribute(`aria-pressed`,String(e)),document.querySelector(`meta[name="theme-color"]`)?.setAttribute(`content`,e?`#1c1916`:`#f8f6f0`)}r(),n?.addEventListener(`click`,()=>{let e=document.documentElement.classList.toggle(`dark`);try{localStorage.theme=e?`dark`:`light`}catch{}r()});</script><script>
+if (location.hostname === "dejinlu.cn") {
+  window._hmt = window._hmt || [];
+  (function () {
+    var s = document.createElement("script");
+    s.src = "https://hm.baidu.com/hm.js?456d489b36d14e73cf4e36ecf2114b5d";
+    document.head.appendChild(s);
+  })();
+}
+    </script></body></html>

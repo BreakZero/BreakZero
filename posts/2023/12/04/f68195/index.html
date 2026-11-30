@@ -1,332 +1,69 @@
-<!DOCTYPE html>
-<html lang="zh-CN">
-<head>
-  <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width">
-<meta name="theme-color" content="#222" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#222" media="(prefers-color-scheme: dark)"><meta name="generator" content="Hexo 7.3.0">
-
-  <link rel="apple-touch-icon" sizes="180x180" href="/images/siteicon/apple-touch-icon.png">
-  <link rel="icon" type="image/png" sizes="32x32" href="/images/siteic%20%20on/favicon-32x32.png">
-  <link rel="icon" type="image/png" sizes="16x16" href="/images/siteicon/favicon-16x16.png">
-  <link rel="mask-icon" href="/images/siteicon/safari-pinned-tab.svg" color="#222">
-
-<link rel="stylesheet" href="/css/main.css">
-
-
-
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" integrity="sha256-dABdfBfUoC8vJUBOwGVdm8L9qlMWaHTIfXt+7GnZCIo=" crossorigin="anonymous">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/3.1.1/animate.min.css" integrity="sha256-PR7ttpcvz8qrF57fur/yAx1qXMFJeJFiA6pSzWi0OIE=" crossorigin="anonymous">
-
-<script class="next-config" data-name="main" type="application/json">{"hostname":"dejinlu.cn","root":"/","images":"/images","scheme":"Mist","darkmode":true,"version":"8.22.0","exturl":false,"sidebar":{"position":"right","width_expanded":320,"width_dual_column":240,"display":"post","padding":18,"offset":12,"width":300},"copycode":{"enable":true,"style":"mac"},"fold":{"enable":false,"height":500},"bookmark":{"enable":false,"color":"#222","save":"auto"},"mediumzoom":false,"lazyload":false,"pangu":false,"comments":{"style":"tabs","active":null,"storage":true,"lazyload":false,"nav":null},"stickytabs":false,"motion":{"enable":true,"async":false,"duration":200,"transition":{"menu_item":"fadeInDown","post_block":"fadeIn","post_header":"fadeInDown","post_body":"fadeInDown","coll_header":"fadeInLeft","sidebar":"fadeInUp"}},"prism":false,"i18n":{"placeholder":"搜索...","empty":"没有找到任何搜索结果：${query}","hits_time":"找到 ${hits} 个搜索结果（用时 ${time} 毫秒）","hits":"找到 ${hits} 个搜索结果"},"path":"/search.xml","localsearch":{"enable":true,"top_n_per_article":1,"unescape":false,"preload":false,"trigger":"auto"}}</script><script src="/js/config.js"></script>
-
-    <meta name="description" content="Jetpack Compose 中 remember 与 rememberSaveable 的差异：前者只在组合内保持状态，后者可跨进程&#x2F;Activity 重建恢复。结合 Tab 切换导致 scale 被重置的案例说明原理与选型。">
-<meta property="og:type" content="article">
-<meta property="og:title" content="remember VS rememberSaveable">
-<meta property="og:url" content="https://dejinlu.cn/posts/2023/12/04/f68195/index.html">
-<meta property="og:site_name" content="D&amp;JのZONE">
-<meta property="og:description" content="Jetpack Compose 中 remember 与 rememberSaveable 的差异：前者只在组合内保持状态，后者可跨进程&#x2F;Activity 重建恢复。结合 Tab 切换导致 scale 被重置的案例说明原理与选型。">
-<meta property="og:locale" content="zh_CN">
-<meta property="og:image" content="https://dejinlu.cn/images/20231204/remember.gif">
-<meta property="og:image" content="https://dejinlu.cn/images/20231204/remember_log.jpg">
-<meta property="og:image" content="https://dejinlu.cn/images/20231204/remember_log1.jpg">
-<meta property="article:published_time" content="2023-12-04T03:14:00.000Z">
-<meta property="article:modified_time" content="2026-09-05T00:29:48.645Z">
-<meta property="article:author" content="D&amp;J">
-<meta property="article:tag" content="Android">
-<meta property="article:tag" content="Jetpack Compose">
-<meta name="twitter:card" content="summary">
-<meta name="twitter:image" content="https://dejinlu.cn/images/20231204/remember.gif">
-
-
-<link rel="canonical" href="https://dejinlu.cn/posts/2023/12/04/f68195/">
-
-
-<script class="next-config" data-name="page" type="application/json">{"sidebar":"","isHome":false,"isPost":true,"lang":"zh-CN","comments":true,"permalink":"https://dejinlu.cn/posts/2023/12/04/f68195/","path":"posts/2023/12/04/f68195/","title":"remember VS rememberSaveable"}</script>
-
-<script class="next-config" data-name="calendar" type="application/json">""</script>
-<title>remember VS rememberSaveable | D&JのZONE</title>
-  
-
-  <script src="/js/third-party/analytics/baidu-analytics.js"></script>
-  <script async src="https://hm.baidu.com/hm.js?456d489b36d14e73cf4e36ecf2114b5d"></script>
-
-
-
-
-
-
-<link rel="dns-prefetch" href="https://blog-waline-git-main-breakzeros-projects.vercel.app">
-  <noscript>
-    <link rel="stylesheet" href="/css/noscript.css">
-  </noscript>
-
-<style>.github-emoji { position: relative; display: inline-block; width: 1.2em; min-height: 1.2em; overflow: hidden; vertical-align: top; color: transparent; }  .github-emoji > span { position: relative; z-index: 10; }  .github-emoji img, .github-emoji .fancybox { margin: 0 !important; padding: 0 !important; border: none !important; outline: none !important; text-decoration: none !important; user-select: none !important; cursor: auto !important; }  .github-emoji img { height: 1.2em !important; width: 1.2em !important; position: absolute !important; left: 50% !important; top: 50% !important; transform: translate(-50%, -50%) !important; user-select: none !important; cursor: auto !important; } .github-emoji-fallback { color: inherit; } .github-emoji-fallback img { opacity: 0 !important; }</style>
-</head>
-
-<body itemscope itemtype="http://schema.org/WebPage" class="use-motion">
-  <div class="headband"></div>
-
-  <main class="main">
-    <div class="column">
-      <header class="header" itemscope itemtype="http://schema.org/WPHeader"><div class="site-brand-container">
-  <div class="site-nav-toggle">
-    <div class="toggle" aria-label="切换导航栏" role="button">
-        <span class="toggle-line"></span>
-        <span class="toggle-line"></span>
-        <span class="toggle-line"></span>
-    </div>
-  </div>
-
-  <div class="site-meta">
-
-    <a href="/" class="brand" rel="start">
-      <i class="logo-line"></i>
-      <p class="site-title">D&JのZONE</p>
-      <i class="logo-line"></i>
-    </a>
-      <p class="site-subtitle" itemprop="description">知之者不如好之者，好之者不如乐之者</p>
-  </div>
-
-  <div class="site-nav-right">
-    <div class="toggle popup-trigger" aria-label="搜索" role="button">
-        <i class="fa fa-search fa-fw fa-lg"></i>
-    </div>
-  </div>
-</div>
-
-
-
-<nav class="site-nav">
-  <ul class="main-menu menu"><li class="menu-item menu-item-home"><a href="/" rel="section"><i class="fa fa-home fa-fw"></i>首页</a></li><li class="menu-item menu-item-tags"><a href="/tags/" rel="section"><i class="fa fa-tags fa-fw"></i>标签</a></li><li class="menu-item menu-item-archives"><a href="/archives/" rel="section"><i class="fa fa-archive fa-fw"></i>归档</a></li><li class="menu-item menu-item-about"><a href="/about/" rel="section"><i class="fa fa-user fa-fw"></i>关于</a></li>
-      <li class="menu-item menu-item-search">
-        <a role="button" class="popup-trigger"><i class="fa fa-search fa-fw"></i>搜索
-        </a>
-      </li>
-  </ul>
-</nav>
-
-
-
-  <div class="search-pop-overlay">
-    <div class="popup search-popup">
-      <div class="search-header">
-        <span class="search-icon">
-          <i class="fa fa-search"></i>
-        </span>
-        <div class="search-input-container">
-          <input autocomplete="off" autocapitalize="off" maxlength="80"
-                placeholder="搜索..." spellcheck="false"
-                type="search" class="search-input">
-        </div>
-        <span class="popup-btn-close" role="button">
-          <i class="fa fa-times-circle"></i>
-        </span>
-      </div>
-      <div class="search-result-container">
-        <div class="search-result-icon">
-          <i class="fa fa-spinner fa-pulse fa-5x"></i>
-        </div>
-      </div>
-    </div>
-  </div>
-
-</header>
-        
-  
-  <aside class="sidebar">
-
-    <div class="sidebar-inner sidebar-nav-active sidebar-toc-active">
-      <ul class="sidebar-nav">
-        <li class="sidebar-nav-toc">
-          文章目录
-        </li>
-        <li class="sidebar-nav-overview">
-          站点概览
-        </li>
-      </ul>
-
-      <div class="sidebar-panel-container">
-        <!--noindex-->
-        <div class="post-toc-wrap sidebar-panel">
-            <div class="post-toc animated"><ol class="nav"><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%BC%95%E8%A8%80"><span class="nav-number">1.</span> <span class="nav-text">引言</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E4%B8%80%E3%80%81%E9%97%AE%E9%A2%98%E7%8E%B0%E8%B1%A1"><span class="nav-number">2.</span> <span class="nav-text">一、问题现象</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#%E7%9B%B8%E5%85%B3%E4%BB%A3%E7%A0%81%E7%89%87%E6%AE%B5"><span class="nav-number">2.1.</span> <span class="nav-text">相关代码片段</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E4%BA%8C%E3%80%81%E5%8E%9F%E7%90%86%E8%A7%A3%E6%9E%90"><span class="nav-number">3.</span> <span class="nav-text">二、原理解析</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#2-1-%E5%8F%AF%E7%BB%84%E5%90%88%E9%A1%B9%E7%9A%84%E7%94%9F%E5%91%BD%E5%91%A8%E6%9C%9F"><span class="nav-number">3.1.</span> <span class="nav-text">2.1 可组合项的生命周期</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#2-2-remember"><span class="nav-number">3.2.</span> <span class="nav-text">2.2 remember {}</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#2-3-rememberSaveable"><span class="nav-number">3.3.</span> <span class="nav-text">2.3 rememberSaveable {}</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E4%B8%89%E3%80%81%E9%AA%8C%E8%AF%81%E5%AE%9E%E9%AA%8C"><span class="nav-number">4.</span> <span class="nav-text">三、验证实验</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%9B%9B%E3%80%81%E5%BB%B6%E4%BC%B8%EF%BC%9A%E7%A6%BB%E5%BC%80%E5%B1%8F%E5%B9%95-%E2%89%A0-%E9%87%8D%E5%BB%BA"><span class="nav-number">5.</span> <span class="nav-text">四、延伸：离开屏幕 ≠ 重建</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E4%BA%94%E3%80%81%E5%A6%82%E4%BD%95%E9%80%89%E6%8B%A9"><span class="nav-number">6.</span> <span class="nav-text">五、如何选择</span></a></li></ol></div>
-        </div>
-        <!--/noindex-->
-
-        <div class="site-overview-wrap sidebar-panel">
-          <div class="site-author animated" itemprop="author" itemscope itemtype="http://schema.org/Person">
-    <img class="site-author-image" itemprop="image" alt="D&J"
-      src="/images/avatar.png">
-  <p class="site-author-name" itemprop="name">D&J</p>
-  <div class="site-description" itemprop="description">知之者不如好之者，好之者不如乐之者</div>
-</div>
-<div class="site-state-wrap animated">
-  <nav class="site-state">
-      <div class="site-state-item site-state-posts">
-        <a href="/archives/">
-          <span class="site-state-item-count">13</span>
-          <span class="site-state-item-name">日志</span>
-        </a>
-      </div>
-      <div class="site-state-item site-state-categories">
-          <a href="/categories/">
-        <span class="site-state-item-count">5</span>
-        <span class="site-state-item-name">分类</span></a>
-      </div>
-      <div class="site-state-item site-state-tags">
-          <a href="/tags/">
-        <span class="site-state-item-count">13</span>
-        <span class="site-state-item-name">标签</span></a>
-      </div>
-  </nav>
-</div>
-  <div class="links-of-author animated">
-      <span class="links-of-author-item">
-        <a href="https://github.com/BreakZero" title="GitHub → https:&#x2F;&#x2F;github.com&#x2F;BreakZero" rel="noopener me" target="_blank"><i class="fab fa-github fa-fw"></i></a>
-      </span>
-      <span class="links-of-author-item">
-        <a href="mailto:dejin.po@gmail.com" title="E-Mail → mailto:dejin.po@gmail.com" rel="noopener me" target="_blank"><i class="fa fa-envelope fa-fw"></i></a>
-      </span>
-      <span class="links-of-author-item">
-        <a href="https://twitter.com/MrL51907231" title="Twitter → https:&#x2F;&#x2F;twitter.com&#x2F;MrL51907231" rel="noopener me" target="_blank"><i class="fab fa-twitter fa-fw"></i></a>
-      </span>
-  </div>
-
-        </div>
-      </div>
-    </div>
-
-    
-  </aside>
-
-
-    </div>
-
-    <div class="main-inner post posts-expand">
-
-
-  
-
-
-<div class="post-block">
-  
-  
-
-  <article itemscope itemtype="http://schema.org/Article" class="post-content" lang="zh-CN">
-    <link itemprop="mainEntityOfPage" href="https://dejinlu.cn/posts/2023/12/04/f68195/">
-
-    <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
-      <meta itemprop="image" content="/images/avatar.png">
-      <meta itemprop="name" content="D&J">
-    </span>
-
-    <span hidden itemprop="publisher" itemscope itemtype="http://schema.org/Organization">
-      <meta itemprop="name" content="D&JのZONE">
-      <meta itemprop="description" content="知之者不如好之者，好之者不如乐之者">
-    </span>
-
-    <span hidden itemprop="post" itemscope itemtype="http://schema.org/CreativeWork">
-      <meta itemprop="name" content="remember VS rememberSaveable | D&JのZONE">
-      <meta itemprop="description" content="Jetpack Compose 中 remember 与 rememberSaveable 的差异：前者只在组合内保持状态，后者可跨进程/Activity 重建恢复。结合 Tab 切换导致 scale 被重置的案例说明原理与选型。">
-    </span>
-      <header class="post-header">
-        <h1 class="post-title" itemprop="name headline">
-          remember VS rememberSaveable
-        </h1>
-
-        <div class="post-meta-container">
-          <div class="post-meta">
-    <span class="post-meta-item">
-      <span class="post-meta-item-icon">
-        <i class="far fa-calendar"></i>
-      </span>
-      <span class="post-meta-item-text">发表于</span>
-
-      <time title="创建时间：2023-12-04 11:14:00" itemprop="dateCreated datePublished" datetime="2023-12-04T11:14:00+08:00">2023-12-04</time>
-    </span>
-    <span class="post-meta-item">
-      <span class="post-meta-item-icon">
-        <i class="far fa-folder"></i>
-      </span>
-      <span class="post-meta-item-text">分类于</span>
-        <span itemprop="about" itemscope itemtype="http://schema.org/Thing">
-          <a href="/categories/Technical/" itemprop="url" rel="index"><span itemprop="name">Technical</span></a>
-        </span>
-    </span>
-
-  
-  
-  <span class="post-meta-item">
-    
-    <span class="post-meta-item-icon">
-      <i class="far fa-comment"></i>
-    </span>
-    <span class="post-meta-item-text">Waline：</span>
-  
-    <a title="waline" href="/posts/2023/12/04/f68195/#waline" itemprop="discussionUrl">
-      <span class="post-comments-count waline-comment-count" data-path="/posts/2023/12/04/f68195/" itemprop="commentCount"></span>
-    </a>
-  </span>
-  
-  
-</div>
-
-            <div class="post-description">Jetpack Compose 中 remember 与 rememberSaveable 的差异：前者只在组合内保持状态，后者可跨进程/Activity 重建恢复。结合 Tab 切换导致 scale 被重置的案例说明原理与选型。</div>
-        </div>
-      </header>
-
-    
-    
-    
-    <div class="post-body" itemprop="articleBody"><h2 id="引言"><a href="#引言" class="headerlink" title="引言"></a>引言</h2><p>在 Jetpack Compose 中，<code>remember {}</code> 和 <code>rememberSaveable {}</code> 都能把值保留在组合期间，但它们解决的问题不同：前者把值留在当前 Composition 中；后者会把可保存的值交给 <code>SaveableStateRegistry</code>，以便在 Activity 或进程重建后恢复。选错保存边界，状态就可能在意料之外被重置。本文结合一次实际问题和文档/实验，说明两者的区别与使用场景。</p>
-<h2 id="一、问题现象"><a href="#一、问题现象" class="headerlink" title="一、问题现象"></a>一、问题现象</h2><p>页面中有两个主要部分：<strong>Dashboard</strong>（根据滚动做缩放动画）和 <strong>Asset List</strong>（可滚动列表）。用 <code>remember {}</code> 保存 scale 状态时：</p>
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#f8f6f0"><title>remember VS rememberSaveable | D&amp;JのZONE</title><meta name="description" content="Jetpack Compose 中 remember 与 rememberSaveable 的差异：前者只在组合内保持状态，后者可跨进程/Activity 重建恢复。结合 Tab 切换导致 scale 被重置的案例说明原理与选型。"><link rel="canonical" href="https://dejinlu.cn/posts/2023/12/04/f68195/"><link rel="sitemap" href="/sitemap-index.xml"><link rel="icon" type="image/png" href="/images/siteicon/favicon-32x32.png"><meta property="og:type" content="article"><meta property="og:title" content="remember VS rememberSaveable | D&amp;JのZONE"><meta property="og:url" content="https://dejinlu.cn/posts/2023/12/04/f68195/"><meta property="og:description" content="Jetpack Compose 中 remember 与 rememberSaveable 的差异：前者只在组合内保持状态，后者可跨进程/Activity 重建恢复。结合 Tab 切换导致 scale 被重置的案例说明原理与选型。"><script>
+try {
+  if (
+    localStorage.theme === "dark" ||
+    (!("theme" in localStorage) &&
+      matchMedia("(prefers-color-scheme: dark)").matches)
+  )
+    document.documentElement.classList.add("dark");
+} catch {}
+var themeColor = document.querySelector('meta[name="theme-color"]');
+if (themeColor) themeColor.setAttribute("content", document.documentElement.classList.contains("dark") ? "#1c1916" : "#f8f6f0");
+    </script><link rel="stylesheet" href="/_astro/BaseLayout.CrZRdJUU.css"></head><body><div class="shell"><a class="skip-link" href="#main-content">跳至正文</a><header class="nav"><div class="nav-inner"><a class="nav-brand" href="/">D&amp;JのZONE</a><nav id="menu" class="menu" aria-label="主导航"><ul><li><a href="/">首页</a></li><li><a href="/tags/">标签</a></li><li><a href="/about/">关于</a></li></ul></nav><div class="nav-actions"><nav class="social-links" aria-label="联系方式" data-astro-cid-y2qsmizv><a href="https://github.com/BreakZero" aria-label="GitHub" title="GitHub" data-astro-cid-y2qsmizv><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path fill="currentColor" stroke="none" d="M12 .75a11.25 11.25 0 0 0-3.56 21.92c.56.1.77-.24.77-.54v-2.1c-3.13.68-3.79-1.33-3.79-1.33-.51-1.3-1.25-1.64-1.25-1.64-1.02-.7.08-.68.08-.68 1.13.08 1.72 1.16 1.72 1.16 1 1.72 2.64 1.22 3.28.93.1-.72.39-1.22.71-1.5-2.5-.28-5.13-1.25-5.13-5.56 0-1.23.44-2.24 1.16-3.03-.12-.28-.5-1.43.11-2.98 0 0 .95-.3 3.1 1.16a10.8 10.8 0 0 1 5.64 0c2.15-1.46 3.1-1.16 3.1-1.16.61 1.55.23 2.7.11 2.98.72.79 1.16 1.8 1.16 3.03 0 4.32-2.63 5.27-5.14 5.55.4.35.76 1.03.76 2.08v3.09c0 .3.2.65.78.54A11.25 11.25 0 0 0 12 .75Z"></path></svg></a><a href="https://twitter.com/MrL51907231" aria-label="X (Twitter)" title="X (Twitter)" data-astro-cid-y2qsmizv><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path fill="currentColor" stroke="none" d="M18.9 2H22l-6.77 7.74L23.2 22h-6.24l-4.89-7.4L5.6 22H2.5l7.24-8.28L.8 2h6.4l4.42 6.75L18.9 2Zm-1.1 18h1.73L6.25 3.9H4.4L17.8 20Z"></path></svg></a><a href="mailto:dejin.po@gmail.com" aria-label="电子邮件" title="电子邮件" data-astro-cid-y2qsmizv><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="m4 7 8 6 8-6"></path></svg></a></nav><button class="theme-toggle" aria-label="切换明暗主题" title="切换明暗主题" aria-pressed="false"><span class="moon-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.5 15.5A8.5 8.5 0 0 1 8.5 3.5a8.5 8.5 0 1 0 12 12Z"></path></svg></span><span class="sun-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42m0-14.14-1.42 1.42M6.35 17.65l-1.42 1.42"></path></svg></span></button><button class="menu-toggle" aria-label="打开菜单" title="菜单" aria-expanded="false" aria-controls="menu"><span class="menu-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16"></path></svg></span><span class="close-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 5l14 14M19 5 5 19"></path></svg></span></button></div></div></header><main class="main" id="main-content" tabindex="-1"><article class="post-with-toc"><header><h1 class="article-title">remember VS rememberSaveable</h1><div class="article-meta"><time datetime="2023-12-04">2023-12-04</time> · <a href="/categories/Technical/">Technical</a> · <a href="/tags/Android/">Android</a> · <a href="/tags/Jetpack-Compose/">Jetpack Compose</a></div></header><details class="post-toc post-toc--inline"><summary>目录 <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"></path></svg></summary><nav aria-label="文章目录"><ul><li style="--toc-depth: 0"><a href="#引言">引言</a></li><li style="--toc-depth: 0"><a href="#一、问题现象">一、问题现象</a></li><li style="--toc-depth: 1"><a href="#相关代码片段">相关代码片段</a></li><li style="--toc-depth: 0"><a href="#二、原理解析">二、原理解析</a></li><li style="--toc-depth: 1"><a href="#2-1-可组合项的生命周期">2.1 可组合项的生命周期</a></li><li style="--toc-depth: 1"><a href="#2-2-remember">2.2 remember ${}</a></li><li style="--toc-depth: 1"><a href="#2-3-rememberSaveable">2.3 rememberSaveable ${}</a></li><li style="--toc-depth: 0"><a href="#三、验证实验">三、验证实验</a></li><li style="--toc-depth: 0"><a href="#四、延伸：离开屏幕-≠-重建">四、延伸：离开屏幕 ≠ 重建</a></li><li style="--toc-depth: 0"><a href="#五、如何选择">五、如何选择</a></li></ul></nav></details><aside class="post-toc post-toc--rail"><p>文章目录</p><nav aria-label="文章目录"><ul><li style="--toc-depth: 0"><a href="#引言">引言</a></li><li style="--toc-depth: 0"><a href="#一、问题现象">一、问题现象</a></li><li style="--toc-depth: 1"><a href="#相关代码片段">相关代码片段</a></li><li style="--toc-depth: 0"><a href="#二、原理解析">二、原理解析</a></li><li style="--toc-depth: 1"><a href="#2-1-可组合项的生命周期">2.1 可组合项的生命周期</a></li><li style="--toc-depth: 1"><a href="#2-2-remember">2.2 remember ${}</a></li><li style="--toc-depth: 1"><a href="#2-3-rememberSaveable">2.3 rememberSaveable ${}</a></li><li style="--toc-depth: 0"><a href="#三、验证实验">三、验证实验</a></li><li style="--toc-depth: 0"><a href="#四、延伸：离开屏幕-≠-重建">四、延伸：离开屏幕 ≠ 重建</a></li><li style="--toc-depth: 0"><a href="#五、如何选择">五、如何选择</a></li></ul></nav></aside><script type="module">var e=document.querySelector(`.post-toc--rail`),t=document.querySelector(`.post-toc--inline`),n=Array.from(document.querySelectorAll(`.post-toc a`)),r=Array.from(e?.querySelectorAll(`a`)??[]),i=r.map(e=>document.getElementById(e.getAttribute(`href`).slice(1))),a=0,o=-1;function s(){a=0;let t=-1;i.forEach((e,n)=>{e&&e.getBoundingClientRect().top<=108&&(t=n)});let s=document.scrollingElement;if(s&&s.scrollHeight>s.clientHeight&&s.scrollTop+s.clientHeight>=s.scrollHeight-1){let e=i.findLastIndex(e=>e!==null);e>=0&&(t=e)}if(t===o||(o=t,n.forEach(e=>e.removeAttribute(`aria-current`)),t<0))return;let c=r[t].getAttribute(`href`);n.forEach(e=>{e.getAttribute(`href`)===c&&e.setAttribute(`aria-current`,`location`)});let l=r[t],u=e?.querySelector(`nav`);if(u&&e&&getComputedStyle(e).display!==`none`){let e=l.getBoundingClientRect(),t=u.getBoundingClientRect();e.top<t.top?u.scrollTop-=t.top-e.top:e.bottom>t.bottom&&(u.scrollTop+=e.bottom-t.bottom)}}function c(){a||=requestAnimationFrame(s)}window.addEventListener(`scroll`,c,{passive:!0}),window.addEventListener(`resize`,()=>{o=-1,c()}),window.addEventListener(`hashchange`,c),window.addEventListener(`load`,c),t?.addEventListener(`click`,e=>{let n=e.target.closest(`a`);if(!n||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;let r=document.getElementById(n.getAttribute(`href`).slice(1));t.open=!1,r&&(r.hasAttribute(`tabindex`)||r.setAttribute(`tabindex`,`-1`),r.focus({preventScroll:!0}))}),c();</script><div class="article-body post-body"><h2 id="引言">引言</h2>
+<p>在 Jetpack Compose 中，<code>remember {}</code> 和 <code>rememberSaveable {}</code> 都能把值保留在组合期间，但它们解决的问题不同：前者把值留在当前 Composition 中；后者会把可保存的值交给 <code>SaveableStateRegistry</code>，以便在 Activity 或进程重建后恢复。选错保存边界，状态就可能在意料之外被重置。本文结合一次实际问题和文档/实验，说明两者的区别与使用场景。</p>
+<h2 id="一、问题现象">一、问题现象</h2>
+<p>页面中有两个主要部分：<strong>Dashboard</strong>（根据滚动做缩放动画）和 <strong>Asset List</strong>（可滚动列表）。用 <code>remember {}</code> 保存 scale 状态时：</p>
 <ul>
 <li><strong>快速切换 Tab</strong>：表现正常，scale 保持。</li>
 <li><strong>在其他 Tab 停留一段时间再切回</strong>：scale 被重置，Dashboard 突然放大。</li>
 </ul>
 <p><img src="/images/20231204/remember.gif" alt="Recording" title="remember"></p>
 <p>改为 <code>rememberSaveable {}</code> 后，无论如何切换 Tab，返回时 Dashboard 都能保持之前的 scale，符合预期。</p>
-<h3 id="相关代码片段"><a href="#相关代码片段" class="headerlink" title="相关代码片段"></a>相关代码片段</h3><pre class="line-numbers language-kotlin" data-language="kotlin"><code class="language-kotlin"><span class="token comment">// 使用 rememberSaveable 保持 scale，避免离开屏幕后再进入时被重置</span>
-<span class="token keyword">var</span> scale <span class="token keyword">by</span> rememberSaveable <span class="token punctuation">{</span>
-    <span class="token function">mutableFloatStateOf</span><span class="token punctuation">(</span><span class="token number">1.0f</span><span class="token punctuation">)</span>
-<span class="token punctuation">}</span>
-<span class="token keyword">val</span> nestedScrollConnection <span class="token operator">=</span> remember <span class="token punctuation">{</span> <span class="token operator">..</span><span class="token punctuation">.</span> <span class="token punctuation">}</span>
-<span class="token function">Box</span><span class="token punctuation">(</span>modifier <span class="token operator">=</span> modifier<span class="token punctuation">.</span><span class="token function">nestedScroll</span><span class="token punctuation">(</span>nestedScrollConnection<span class="token punctuation">)</span><span class="token punctuation">)</span> <span class="token punctuation">{</span>
-    <span class="token function">DashboardView</span><span class="token punctuation">(</span>
-        modifier <span class="token operator">=</span> Modifier
-            <span class="token punctuation">.</span><span class="token function">fillMaxWidth</span><span class="token punctuation">(</span><span class="token punctuation">)</span>
-            <span class="token punctuation">.</span><span class="token function">scale</span><span class="token punctuation">(</span>scale<span class="token punctuation">)</span>
-            <span class="token punctuation">.</span><span class="token function">graphicsLayer</span> <span class="token punctuation">{</span> translationY <span class="token operator">=</span> toolbarHeightRange<span class="token punctuation">.</span>last <span class="token operator">*</span> <span class="token punctuation">(</span>scale <span class="token operator">-</span> <span class="token number">1.0f</span><span class="token punctuation">)</span> <span class="token punctuation">}</span><span class="token punctuation">,</span>
-        onEvent <span class="token operator">=</span> onEvent
-    <span class="token punctuation">)</span>
-    <span class="token function">LazyColumn</span><span class="token punctuation">(</span>
-        modifier <span class="token operator">=</span> Modifier
-            <span class="token punctuation">.</span><span class="token function">fillMaxSize</span><span class="token punctuation">(</span><span class="token punctuation">)</span>
-            <span class="token punctuation">.</span><span class="token function">graphicsLayer</span> <span class="token punctuation">{</span> translationY <span class="token operator">=</span> toolbarState<span class="token punctuation">.</span>height <span class="token operator">+</span> toolbarState<span class="token punctuation">.</span>offset <span class="token punctuation">}</span>
-            <span class="token punctuation">.</span><span class="token function">background</span><span class="token punctuation">(</span>MaterialTheme<span class="token punctuation">.</span>colorScheme<span class="token punctuation">.</span>background<span class="token punctuation">)</span>
-            <span class="token punctuation">.</span><span class="token function">shadow</span><span class="token punctuation">(</span>elevation <span class="token operator">=</span> <span class="token number">3</span><span class="token punctuation">.</span>dp<span class="token punctuation">,</span> shape <span class="token operator">=</span> <span class="token function">RoundedCornerShape</span><span class="token punctuation">(</span>topEnd <span class="token operator">=</span> <span class="token number">20</span><span class="token punctuation">.</span>dp<span class="token punctuation">,</span> topStart <span class="token operator">=</span> <span class="token number">20</span><span class="token punctuation">.</span>dp<span class="token punctuation">)</span><span class="token punctuation">)</span>
-            <span class="token punctuation">.</span><span class="token function">pointerInput</span><span class="token punctuation">(</span>Unit<span class="token punctuation">)</span> <span class="token punctuation">{</span>
-                <span class="token function">detectTapGestures</span><span class="token punctuation">(</span>onPress <span class="token operator">=</span> <span class="token punctuation">{</span> scope<span class="token punctuation">.</span>coroutineContext<span class="token punctuation">.</span><span class="token function">cancelChildren</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token punctuation">}</span><span class="token punctuation">)</span>
-            <span class="token punctuation">}</span><span class="token punctuation">,</span>
-        verticalArrangement <span class="token operator">=</span> Arrangement<span class="token punctuation">.</span><span class="token function">spacedBy</span><span class="token punctuation">(</span><span class="token number">12</span><span class="token punctuation">.</span>dp<span class="token punctuation">)</span><span class="token punctuation">,</span>
-        state <span class="token operator">=</span> listState
-    <span class="token punctuation">)</span> <span class="token punctuation">{</span>
-        <span class="token function">items</span><span class="token punctuation">(</span>uiState<span class="token punctuation">.</span>tokens<span class="token punctuation">,</span> key <span class="token operator">=</span> <span class="token punctuation">{</span> it<span class="token punctuation">.</span>token<span class="token punctuation">.</span>id <span class="token punctuation">}</span><span class="token punctuation">)</span> <span class="token punctuation">{</span>
-            <span class="token function">TokenItemView</span><span class="token punctuation">(</span>extraToken <span class="token operator">=</span> it<span class="token punctuation">,</span> onEvent <span class="token operator">=</span> onEvent<span class="token punctuation">)</span>
-        <span class="token punctuation">}</span>
-    <span class="token punctuation">}</span>
-<span class="token punctuation">}</span><span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></code></pre>
-
-<h2 id="二、原理解析"><a href="#二、原理解析" class="headerlink" title="二、原理解析"></a>二、原理解析</h2><h3 id="2-1-可组合项的生命周期"><a href="#2-1-可组合项的生命周期" class="headerlink" title="2.1 可组合项的生命周期"></a>2.1 可组合项的生命周期</h3><p>根据官方文档 <a target="_blank" rel="noopener" href="https://developer.android.com/jetpack/compose/lifecycle">Lifecycle of composables</a>，可组合项的生命周期可分为三阶段：</p>
+<h3 id="相关代码片段">相关代码片段</h3>
+<div class="code-window"><div class="code-window-bar"><span class="code-window-dots" aria-hidden="true"><span></span><span></span><span></span></span><span class="code-window-language">Kotlin</span><button class="code-copy" type="button" aria-label="复制代码" title="复制代码" hidden><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path data-copy-icon="idle" d="M4 16a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2"></path><rect data-copy-icon="idle" x="8" y="8" width="14" height="14" rx="2"></rect><path data-copy-icon="copied" d="m5 12 4 4L19 6"></path><path data-copy-icon="error" d="m6 6 12 12M18 6 6 18"></path></svg></button></div><pre class="astro-code astro-code-themes github-dark github-light" style="background-color:#24292e;--shiki-light-bg:#fff;color:#e1e4e8;--shiki-light:#24292e; overflow-x: auto;" tabindex="0" data-language="kotlin"><code><span class="line"><span style="color:#6A737D;--shiki-light:#6A737D">// 使用 rememberSaveable 保持 scale，避免离开屏幕后再进入时被重置</span></span>
+<span class="line"><span style="color:#F97583;--shiki-light:#D73A49">var</span><span style="color:#E1E4E8;--shiki-light:#24292E"> scale </span><span style="color:#F97583;--shiki-light:#D73A49">by</span><span style="color:#B392F0;--shiki-light:#6F42C1"> rememberSaveable</span><span style="color:#E1E4E8;--shiki-light:#24292E"> {</span></span>
+<span class="line"><span style="color:#B392F0;--shiki-light:#6F42C1">    mutableFloatStateOf</span><span style="color:#E1E4E8;--shiki-light:#24292E">(</span><span style="color:#79B8FF;--shiki-light:#005CC5">1.0f</span><span style="color:#E1E4E8;--shiki-light:#24292E">)</span></span>
+<span class="line"><span style="color:#E1E4E8;--shiki-light:#24292E">}</span></span>
+<span class="line"><span style="color:#F97583;--shiki-light:#D73A49">val</span><span style="color:#E1E4E8;--shiki-light:#24292E"> nestedScrollConnection </span><span style="color:#F97583;--shiki-light:#D73A49">=</span><span style="color:#B392F0;--shiki-light:#6F42C1"> remember</span><span style="color:#E1E4E8;--shiki-light:#24292E"> { </span><span style="color:#F97583;--shiki-light:#D73A49">..</span><span style="color:#E1E4E8;--shiki-light:#24292E">. }</span></span>
+<span class="line"><span style="color:#B392F0;--shiki-light:#6F42C1">Box</span><span style="color:#E1E4E8;--shiki-light:#24292E">(modifier </span><span style="color:#F97583;--shiki-light:#D73A49">=</span><span style="color:#E1E4E8;--shiki-light:#24292E"> modifier.</span><span style="color:#B392F0;--shiki-light:#6F42C1">nestedScroll</span><span style="color:#E1E4E8;--shiki-light:#24292E">(nestedScrollConnection)) {</span></span>
+<span class="line"><span style="color:#B392F0;--shiki-light:#6F42C1">    DashboardView</span><span style="color:#E1E4E8;--shiki-light:#24292E">(</span></span>
+<span class="line"><span style="color:#E1E4E8;--shiki-light:#24292E">        modifier </span><span style="color:#F97583;--shiki-light:#D73A49">=</span><span style="color:#E1E4E8;--shiki-light:#24292E"> Modifier</span></span>
+<span class="line"><span style="color:#E1E4E8;--shiki-light:#24292E">            .</span><span style="color:#B392F0;--shiki-light:#6F42C1">fillMaxWidth</span><span style="color:#E1E4E8;--shiki-light:#24292E">()</span></span>
+<span class="line"><span style="color:#E1E4E8;--shiki-light:#24292E">            .</span><span style="color:#B392F0;--shiki-light:#6F42C1">scale</span><span style="color:#E1E4E8;--shiki-light:#24292E">(scale)</span></span>
+<span class="line"><span style="color:#E1E4E8;--shiki-light:#24292E">            .</span><span style="color:#B392F0;--shiki-light:#6F42C1">graphicsLayer</span><span style="color:#E1E4E8;--shiki-light:#24292E"> { translationY </span><span style="color:#F97583;--shiki-light:#D73A49">=</span><span style="color:#E1E4E8;--shiki-light:#24292E"> toolbarHeightRange.last </span><span style="color:#F97583;--shiki-light:#D73A49">*</span><span style="color:#E1E4E8;--shiki-light:#24292E"> (scale </span><span style="color:#F97583;--shiki-light:#D73A49">-</span><span style="color:#79B8FF;--shiki-light:#005CC5"> 1.0f</span><span style="color:#E1E4E8;--shiki-light:#24292E">) },</span></span>
+<span class="line"><span style="color:#E1E4E8;--shiki-light:#24292E">        onEvent </span><span style="color:#F97583;--shiki-light:#D73A49">=</span><span style="color:#E1E4E8;--shiki-light:#24292E"> onEvent</span></span>
+<span class="line"><span style="color:#E1E4E8;--shiki-light:#24292E">    )</span></span>
+<span class="line"><span style="color:#B392F0;--shiki-light:#6F42C1">    LazyColumn</span><span style="color:#E1E4E8;--shiki-light:#24292E">(</span></span>
+<span class="line"><span style="color:#E1E4E8;--shiki-light:#24292E">        modifier </span><span style="color:#F97583;--shiki-light:#D73A49">=</span><span style="color:#E1E4E8;--shiki-light:#24292E"> Modifier</span></span>
+<span class="line"><span style="color:#E1E4E8;--shiki-light:#24292E">            .</span><span style="color:#B392F0;--shiki-light:#6F42C1">fillMaxSize</span><span style="color:#E1E4E8;--shiki-light:#24292E">()</span></span>
+<span class="line"><span style="color:#E1E4E8;--shiki-light:#24292E">            .</span><span style="color:#B392F0;--shiki-light:#6F42C1">graphicsLayer</span><span style="color:#E1E4E8;--shiki-light:#24292E"> { translationY </span><span style="color:#F97583;--shiki-light:#D73A49">=</span><span style="color:#E1E4E8;--shiki-light:#24292E"> toolbarState.height </span><span style="color:#F97583;--shiki-light:#D73A49">+</span><span style="color:#E1E4E8;--shiki-light:#24292E"> toolbarState.offset }</span></span>
+<span class="line"><span style="color:#E1E4E8;--shiki-light:#24292E">            .</span><span style="color:#B392F0;--shiki-light:#6F42C1">background</span><span style="color:#E1E4E8;--shiki-light:#24292E">(MaterialTheme.colorScheme.background)</span></span>
+<span class="line"><span style="color:#E1E4E8;--shiki-light:#24292E">            .</span><span style="color:#B392F0;--shiki-light:#6F42C1">shadow</span><span style="color:#E1E4E8;--shiki-light:#24292E">(elevation </span><span style="color:#F97583;--shiki-light:#D73A49">=</span><span style="color:#79B8FF;--shiki-light:#005CC5"> 3</span><span style="color:#E1E4E8;--shiki-light:#24292E">.dp, shape </span><span style="color:#F97583;--shiki-light:#D73A49">=</span><span style="color:#B392F0;--shiki-light:#6F42C1"> RoundedCornerShape</span><span style="color:#E1E4E8;--shiki-light:#24292E">(topEnd </span><span style="color:#F97583;--shiki-light:#D73A49">=</span><span style="color:#79B8FF;--shiki-light:#005CC5"> 20</span><span style="color:#E1E4E8;--shiki-light:#24292E">.dp, topStart </span><span style="color:#F97583;--shiki-light:#D73A49">=</span><span style="color:#79B8FF;--shiki-light:#005CC5"> 20</span><span style="color:#E1E4E8;--shiki-light:#24292E">.dp))</span></span>
+<span class="line"><span style="color:#E1E4E8;--shiki-light:#24292E">            .</span><span style="color:#B392F0;--shiki-light:#6F42C1">pointerInput</span><span style="color:#E1E4E8;--shiki-light:#24292E">(Unit) {</span></span>
+<span class="line"><span style="color:#B392F0;--shiki-light:#6F42C1">                detectTapGestures</span><span style="color:#E1E4E8;--shiki-light:#24292E">(onPress </span><span style="color:#F97583;--shiki-light:#D73A49">=</span><span style="color:#E1E4E8;--shiki-light:#24292E"> { scope.coroutineContext.</span><span style="color:#B392F0;--shiki-light:#6F42C1">cancelChildren</span><span style="color:#E1E4E8;--shiki-light:#24292E">() })</span></span>
+<span class="line"><span style="color:#E1E4E8;--shiki-light:#24292E">            },</span></span>
+<span class="line"><span style="color:#E1E4E8;--shiki-light:#24292E">        verticalArrangement </span><span style="color:#F97583;--shiki-light:#D73A49">=</span><span style="color:#E1E4E8;--shiki-light:#24292E"> Arrangement.</span><span style="color:#B392F0;--shiki-light:#6F42C1">spacedBy</span><span style="color:#E1E4E8;--shiki-light:#24292E">(</span><span style="color:#79B8FF;--shiki-light:#005CC5">12</span><span style="color:#E1E4E8;--shiki-light:#24292E">.dp),</span></span>
+<span class="line"><span style="color:#E1E4E8;--shiki-light:#24292E">        state </span><span style="color:#F97583;--shiki-light:#D73A49">=</span><span style="color:#E1E4E8;--shiki-light:#24292E"> listState</span></span>
+<span class="line"><span style="color:#E1E4E8;--shiki-light:#24292E">    ) {</span></span>
+<span class="line"><span style="color:#B392F0;--shiki-light:#6F42C1">        items</span><span style="color:#E1E4E8;--shiki-light:#24292E">(uiState.tokens, key </span><span style="color:#F97583;--shiki-light:#D73A49">=</span><span style="color:#E1E4E8;--shiki-light:#24292E"> { it.token.id }) {</span></span>
+<span class="line"><span style="color:#B392F0;--shiki-light:#6F42C1">            TokenItemView</span><span style="color:#E1E4E8;--shiki-light:#24292E">(extraToken </span><span style="color:#F97583;--shiki-light:#D73A49">=</span><span style="color:#E1E4E8;--shiki-light:#24292E"> it, onEvent </span><span style="color:#F97583;--shiki-light:#D73A49">=</span><span style="color:#E1E4E8;--shiki-light:#24292E"> onEvent)</span></span>
+<span class="line"><span style="color:#E1E4E8;--shiki-light:#24292E">        }</span></span>
+<span class="line"><span style="color:#E1E4E8;--shiki-light:#24292E">    }</span></span>
+<span class="line"><span style="color:#E1E4E8;--shiki-light:#24292E">}</span></span></code></pre></div>
+<h2 id="二、原理解析">二、原理解析</h2>
+<h3 id="2-1-可组合项的生命周期">2.1 可组合项的生命周期</h3>
+<p>根据官方文档 <a href="https://developer.android.com/jetpack/compose/lifecycle">Lifecycle of composables</a>，可组合项的生命周期可分为三阶段：</p>
 <ul>
 <li><strong>进入组合（Enter Composition）</strong></li>
 <li><strong>重组（Recomposition）</strong></li>
 <li><strong>退出组合（Exit Composition）</strong></li>
 </ul>
 <p>离开当前页面（如切换 Tab）时，该页面的可组合项会<strong>退出组合</strong>；再次进入时则会<strong>重新进入组合</strong>，相当于新一轮生命周期。</p>
-<h3 id="2-2-remember"><a href="#2-2-remember" class="headerlink" title="2.2 remember {}"></a>2.2 remember {}</h3><p>对 <code>remember {}</code> 的文档说明大致如下：</p>
+<h3 id="2-2-remember">2.2 remember {}</h3>
+<p>对 <code>remember {}</code> 的文档说明大致如下：</p>
 <blockquote>
-<p>Remember the value produced by calculation. calculation will only be evaluated during the composition. Recomposition will always return the value produced by composition.<br>即：值在<strong>进入组合时</strong>由 block 计算得到，<strong>重组时</strong>直接返回该值，不会重新计算。</p>
+<p>Remember the value produced by calculation. calculation will only be evaluated during the composition. Recomposition will always return the value produced by composition.<br>
+即：值在<strong>进入组合时</strong>由 block 计算得到，<strong>重组时</strong>直接返回该值，不会重新计算。</p>
 </blockquote>
 <p>因此：</p>
 <ul>
@@ -335,38 +72,46 @@
 <li><strong>退出组合后再次进入</strong>：视为新的组合，block <strong>会再次执行</strong>，状态会被重新初始化。</li>
 </ul>
 <p>这就是「在其他 Tab 停留一段时间再切回」时 scale 被重置的原因：页面先退出组合，再进入时 <code>remember { mutableFloatStateOf(1.0f) }</code> 重新执行，scale 又变回 1.0。若切换很快，组合尚未被回收，就不会触发重新计算，看起来就「正常」。</p>
-<h3 id="2-3-rememberSaveable"><a href="#2-3-rememberSaveable" class="headerlink" title="2.3 rememberSaveable {}"></a>2.3 rememberSaveable {}</h3><p>官方对 <a target="_blank" rel="noopener" href="https://developer.android.com/reference/kotlin/androidx/compose/runtime/saveable/package-summary#rememberSaveable(kotlin.Array,androidx.compose.runtime.saveable.Saver,kotlin.String,kotlin.Function0)">rememberSaveable</a> 的说明：</p>
+<h3 id="2-3-rememberSaveable">2.3 rememberSaveable {}</h3>
+<p>官方对 <a href="https://developer.android.com/reference/kotlin/androidx/compose/runtime/saveable/package-summary#rememberSaveable(kotlin.Array,androidx.compose.runtime.saveable.Saver,kotlin.String,kotlin.Function0)">rememberSaveable</a> 的说明：</p>
 <blockquote>
 <p>与 <code>remember {}</code> 类似，但存储的值会在 <strong>Activity 或进程重建后</strong> 仍然保留，基于 Android 的 <code>SavedInstanceState</code> 机制。</p>
 </blockquote>
 <p>要点：</p>
 <ul>
-<li><p>默认使用 <code>autoSaver()</code> 将值写入 Bundle；也可自定义 <code>Saver</code>。</p>
+<li>
+<p>默认使用 <code>autoSaver()</code> 将值写入 Bundle；也可自定义 <code>Saver</code>。</p>
 </li>
-<li><p>仅支持可放入 Bundle 的类型（如 Int、String、Float 等）。</p>
+<li>
+<p>仅支持可放入 Bundle 的类型（如 Int、String、Float 等）。</p>
 </li>
-<li><p>若保存的是自定义类型（如 data class），必须提供 <code>Saver</code> 实现，否则会报错：</p>
-<pre class="line-numbers language-none"><code class="language-none">java.lang.IllegalArgumentException: MutableState containing ... cannot be saved using the current SaveableStateRegistry.
-The default implementation only supports types which can be stored inside the Bundle.<span aria-hidden="true" class="line-numbers-rows"><span></span><span></span></span></code></pre></li>
+<li>
+<p>若保存的是自定义类型（如 data class），必须提供 <code>Saver</code> 实现，否则会报错：</p>
+<div class="code-window"><div class="code-window-bar"><span class="code-window-dots" aria-hidden="true"><span></span><span></span><span></span></span><span class="code-window-language">纯文本</span><button class="code-copy" type="button" aria-label="复制代码" title="复制代码" hidden><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path data-copy-icon="idle" d="M4 16a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2"></path><rect data-copy-icon="idle" x="8" y="8" width="14" height="14" rx="2"></rect><path data-copy-icon="copied" d="m5 12 4 4L19 6"></path><path data-copy-icon="error" d="m6 6 12 12M18 6 6 18"></path></svg></button></div><pre class="astro-code astro-code-themes github-dark github-light" style="background-color:#24292e;--shiki-light-bg:#fff;color:#e1e4e8;--shiki-light:#24292e; overflow-x: auto;" tabindex="0" data-language="plaintext"><code><span class="line"><span>java.lang.IllegalArgumentException: MutableState containing ... cannot be saved using the current SaveableStateRegistry.</span></span>
+<span class="line"><span>The default implementation only supports types which can be stored inside the Bundle.</span></span></code></pre></div>
+</li>
 </ul>
 <p><code>rememberSaveable</code> 不是“只要离开页面再回来就一定能恢复”的开关。它能否在导航或 Tab 切换后找回值，取决于承载它的 <code>SaveableStateRegistry</code> 是否仍被保留，例如 Navigation Compose 的 back stack 或显式使用 <code>SaveableStateHolder</code> 的场景。</p>
 <p>如果切换 Tab 时直接把页面从 Composition 移除，且没有保留对应的 saveable state，<code>rememberSaveable</code> 同样可能重新初始化；如果状态本来就应跨多个页面长期存在，则更适合放到 ViewModel（必要时结合 <code>SavedStateHandle</code>）中。</p>
 <p>因此，本文案例的准确结论是：当 Tab 容器保留了页面对应的 saveable state 时，<code>rememberSaveable</code> 可以恢复 <code>scale</code>；它不能替代对状态作用域的设计。</p>
-<h2 id="三、验证实验"><a href="#三、验证实验" class="headerlink" title="三、验证实验"></a>三、验证实验</h2><p>用简单日志验证「退出组合后再进入会重新计算」：</p>
-<pre class="line-numbers language-kotlin" data-language="kotlin"><code class="language-kotlin"><span class="token keyword">var</span> scale <span class="token keyword">by</span> remember <span class="token punctuation">{</span>
-    <span class="token function">println</span><span class="token punctuation">(</span><span class="token string-literal singleline"><span class="token string">"=== re-calculate"</span></span><span class="token punctuation">)</span>
-    <span class="token function">mutableFloatStateOf</span><span class="token punctuation">(</span><span class="token number">1.0f</span><span class="token punctuation">)</span>
-<span class="token punctuation">}</span>
-<span class="token function">DisposableEffect</span><span class="token punctuation">(</span>key1 <span class="token operator">=</span> <span class="token keyword">null</span><span class="token punctuation">)</span> <span class="token punctuation">{</span>
-    onDispose <span class="token punctuation">{</span> <span class="token function">println</span><span class="token punctuation">(</span><span class="token string-literal singleline"><span class="token string">"=== onDispose"</span></span><span class="token punctuation">)</span> <span class="token punctuation">}</span>
-<span class="token punctuation">}</span><span aria-hidden="true" class="line-numbers-rows"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></code></pre>
-
+<h2 id="三、验证实验">三、验证实验</h2>
+<p>用简单日志验证「退出组合后再进入会重新计算」：</p>
+<div class="code-window"><div class="code-window-bar"><span class="code-window-dots" aria-hidden="true"><span></span><span></span><span></span></span><span class="code-window-language">Kotlin</span><button class="code-copy" type="button" aria-label="复制代码" title="复制代码" hidden><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path data-copy-icon="idle" d="M4 16a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2"></path><rect data-copy-icon="idle" x="8" y="8" width="14" height="14" rx="2"></rect><path data-copy-icon="copied" d="m5 12 4 4L19 6"></path><path data-copy-icon="error" d="m6 6 12 12M18 6 6 18"></path></svg></button></div><pre class="astro-code astro-code-themes github-dark github-light" style="background-color:#24292e;--shiki-light-bg:#fff;color:#e1e4e8;--shiki-light:#24292e; overflow-x: auto;" tabindex="0" data-language="kotlin"><code><span class="line"><span style="color:#F97583;--shiki-light:#D73A49">var</span><span style="color:#E1E4E8;--shiki-light:#24292E"> scale </span><span style="color:#F97583;--shiki-light:#D73A49">by</span><span style="color:#B392F0;--shiki-light:#6F42C1"> remember</span><span style="color:#E1E4E8;--shiki-light:#24292E"> {</span></span>
+<span class="line"><span style="color:#B392F0;--shiki-light:#6F42C1">    println</span><span style="color:#E1E4E8;--shiki-light:#24292E">(</span><span style="color:#9ECBFF;--shiki-light:#032F62">"=== re-calculate"</span><span style="color:#E1E4E8;--shiki-light:#24292E">)</span></span>
+<span class="line"><span style="color:#B392F0;--shiki-light:#6F42C1">    mutableFloatStateOf</span><span style="color:#E1E4E8;--shiki-light:#24292E">(</span><span style="color:#79B8FF;--shiki-light:#005CC5">1.0f</span><span style="color:#E1E4E8;--shiki-light:#24292E">)</span></span>
+<span class="line"><span style="color:#E1E4E8;--shiki-light:#24292E">}</span></span>
+<span class="line"><span style="color:#B392F0;--shiki-light:#6F42C1">DisposableEffect</span><span style="color:#E1E4E8;--shiki-light:#24292E">(key1 </span><span style="color:#F97583;--shiki-light:#D73A49">=</span><span style="color:#79B8FF;--shiki-light:#005CC5"> null</span><span style="color:#E1E4E8;--shiki-light:#24292E">) {</span></span>
+<span class="line"><span style="color:#B392F0;--shiki-light:#6F42C1">    onDispose</span><span style="color:#E1E4E8;--shiki-light:#24292E"> { </span><span style="color:#B392F0;--shiki-light:#6F42C1">println</span><span style="color:#E1E4E8;--shiki-light:#24292E">(</span><span style="color:#9ECBFF;--shiki-light:#032F62">"=== onDispose"</span><span style="color:#E1E4E8;--shiki-light:#24292E">) }</span></span>
+<span class="line"><span style="color:#E1E4E8;--shiki-light:#24292E">}</span></span></code></pre></div>
 <p><code>DisposableEffect(key1 = null)</code> 保证只有在<strong>退出组合</strong>时才会执行 <code>onDispose</code>。</p>
 <ul>
-<li>**使用 <code>remember {}</code>**：第一次进入打印 <code>re-calculate</code>；切到其他 Tab 停留后，先打印 <code>onDispose</code>，再切回来会再次打印 <code>re-calculate</code>，scale 被重置。<br><img src="/images/20231204/remember_log.jpg" alt="Logger" title="remember_log"></li>
-<li>**改用 <code>rememberSaveable {}</code>**：只有第一次进入时打印一次 <code>re-calculate</code>，之后切 Tab 再回来也不会再打印，说明一直用的是已保存的值。<br><img src="/images/20231204/remember_log1.jpg" alt="Logger1" title="remember_log1"></li>
+<li><strong>使用 <code>remember {}</code></strong>：第一次进入打印 <code>re-calculate</code>；切到其他 Tab 停留后，先打印 <code>onDispose</code>，再切回来会再次打印 <code>re-calculate</code>，scale 被重置。<br>
+<img src="/images/20231204/remember_log.jpg" alt="Logger" title="remember_log"></li>
+<li><strong>改用 <code>rememberSaveable {}</code></strong>：只有第一次进入时打印一次 <code>re-calculate</code>，之后切 Tab 再回来也不会再打印，说明一直用的是已保存的值。<br>
+<img src="/images/20231204/remember_log1.jpg" alt="Logger1" title="remember_log1"></li>
 </ul>
-<h2 id="四、延伸：离开屏幕-≠-重建"><a href="#四、延伸：离开屏幕-≠-重建" class="headerlink" title="四、延伸：离开屏幕 ≠ 重建"></a>四、延伸：离开屏幕 ≠ 重建</h2><p><a target="_blank" rel="noopener" href="https://jetc.dev/slack/2021-04-13-when-do-we-use-remembersaveable.html">Jetpack Compose 相关讨论</a> 里有一句：**”Composable leaving the screen is not recreation”**（可组合项离开屏幕并不等于重建）。</p>
+<h2 id="四、延伸：离开屏幕-≠-重建">四、延伸：离开屏幕 ≠ 重建</h2>
+<p><a href="https://jetc.dev/slack/2021-04-13-when-do-we-use-remembersaveable.html">Jetpack Compose 相关讨论</a> 里有一句：<strong>"Composable leaving the screen is not recreation"</strong>（可组合项离开屏幕并不等于重建）。</p>
 <p>在 Compose 中，组件离开屏幕与 Activity 重建是两回事：</p>
 <ul>
 <li>组件退出 Composition 后，<code>remember</code> 保存的值会丢失。</li>
@@ -380,14 +125,16 @@ The default implementation only supports types which can be stored inside the Bu
 <li><strong>列表滑动</strong>：Item 滑出视口时会退出组合，<code>onDispose</code> 会执行</li>
 </ol>
 <p>例如 LazyColumn 的 Item 配合 <code>DisposableEffect</code> 可以观察到滑出时打印；若需要<strong>跨页面或重新进入页面时恢复列表滚动位置</strong>，应使用基于 <code>rememberSaveable</code> 的 <code>rememberLazyListState</code> 等 API。</p>
-<h2 id="五、如何选择"><a href="#五、如何选择" class="headerlink" title="五、如何选择"></a>五、如何选择</h2><table>
+<h2 id="五、如何选择">五、如何选择</h2>
+<table>
 <thead>
 <tr>
 <th>需求</th>
 <th>推荐</th>
 </tr>
 </thead>
-<tbody><tr>
+<tbody>
+<tr>
 <td>状态只需在<strong>重组</strong>过程中保持</td>
 <td><code>remember {}</code></td>
 </tr>
@@ -399,111 +146,15 @@ The default implementation only supports types which can be stored inside the Bu
 <td>状态需要<strong>跨页面</strong>或更复杂的作用域</td>
 <td>ViewModel 等；若仅在单页内且需应对「离开再进入」，<code>rememberSaveable {}</code> 仍适用</td>
 </tr>
-</tbody></table>
-<p>理解「进入/重组/退出组合」与「SavedInstanceState 重建」的差异后，就能在开发中按场景选用 <code>remember</code> 或 <code>rememberSaveable</code>，避免状态被意外重置。</p>
-
-    </div>
-
-    
-    
-    
-
-    <footer class="post-footer">
-          <div class="post-tags">
-              <a href="/tags/Android/" rel="tag"># Android</a>
-              <a href="/tags/Jetpack-Compose/" rel="tag"># Jetpack Compose</a>
-          </div>
-
-        
-
-          <div class="post-nav">
-            <div class="post-nav-item">
-                <a href="/posts/2023/08/13/bb96b1c7/" rel="prev" title="iOS 沙盒文件读取失败：不要持久化 Container 完整路径">
-                  <i class="fa fa-angle-left"></i> iOS 沙盒文件读取失败：不要持久化 Container 完整路径
-                </a>
-            </div>
-            <div class="post-nav-item">
-                <a href="/posts/2026/02/27/4ae1fc92/" rel="next" title="Jetpack Compose 性能优化：用 `graphicsLayer` 延后状态读取">
-                  Jetpack Compose 性能优化：用 `graphicsLayer` 延后状态读取 <i class="fa fa-angle-right"></i>
-                </a>
-            </div>
-          </div>
-    </footer>
-  </article>
-</div>
-
-
-
-
-
-
-    <div class="comments" id="waline"></div>
-</div>
-  </main>
-
-  <footer class="footer">
-    <div class="footer-inner">
-
-  <div class="copyright">
-    &copy; 2021 – 
-    <span itemprop="copyrightYear">2026</span>
-    <span class="with-love">
-      <i class="fa fa-heart"></i>
-    </span>
-    <span class="author" itemprop="copyrightHolder">D&J</span>
-  </div>
-
-    </div>
-  </footer>
-
-  
-  <div class="toggle sidebar-toggle" role="button">
-    <span class="toggle-line"></span>
-    <span class="toggle-line"></span>
-    <span class="toggle-line"></span>
-  </div>
-  <div class="sidebar-dimmer"></div>
-  <div class="back-to-top" role="button" aria-label="返回顶部">
-    <i class="fa fa-arrow-up fa-lg"></i>
-    <span>0%</span>
-  </div>
-  <div class="reading-progress-bar"></div>
-
-<noscript>
-  <div class="noscript-warning">Theme NexT works best with JavaScript enabled</div>
-</noscript>
-
-
-  
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js" integrity="sha256-XL2inqUJaslATFnHdJOi9GfQ60on8Wx1C2H8DYiN1xY=" crossorigin="anonymous"></script>
-<script src="/js/comments.js"></script><script src="/js/utils.js"></script><script src="/js/motion.js"></script><script src="/js/sidebar.js"></script><script src="/js/next-boot.js"></script>
-
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/hexo-generator-searchdb/1.4.1/search.js" integrity="sha256-1kfA5uHPf65M5cphT2dvymhkuyHPQp5A53EGZOnOLmc=" crossorigin="anonymous"></script>
-<script src="/js/third-party/search/local-search.js"></script>
-
-
-  <script class="next-config" data-name="mermaid" type="application/json">{"enable":true,"theme":{"light":"default","dark":"dark"},"js":{"url":"https://cdnjs.cloudflare.com/ajax/libs/mermaid/11.4.0/mermaid.min.js","integrity":"sha256-G8ouPAnw4zzMbnAenHnVz6h9XpKbNdOkrqTh7AadyHs="}}</script>
-  <script src="/js/third-party/tags/mermaid.js"></script>
-
-
-
-
-
-  
-
-
-
-
-<script class="next-config" data-name="waline" type="application/json">{"lang":"zh-CN","enable":true,"serverURL":"https://blog-waline-git-main-breakzeros-projects.vercel.app","cssUrl":"https://unpkg.com/@waline/client@v2/dist/waline.css","commentCount":false,"pageview":false,"dark":"auto","imageUploader":false,"copyright":false,"search":false,"meta":["nick","mail"],"requiredMeta":["nick"],"el":"#waline","comment":true,"libUrl":"//unpkg.com/@waline/client@v2/dist/waline.js","path":"/posts/2023/12/04/f68195/"}</script>
-<link rel="stylesheet" href="https://unpkg.com/@waline/client@v2/dist/waline.css">
-<script>
-document.addEventListener('page:loaded', () => {
-  NexT.utils.loadComments(CONFIG.waline.el).then(() =>
-    NexT.utils.getScript(CONFIG.waline.libUrl, { condition: window.Waline })
-  ).then(() => 
-    Waline.init(Object.assign({}, CONFIG.waline,{ el: document.querySelector(CONFIG.waline.el) }))
-  );
-});
-</script>
-
-<script async>window.onload=function(){var a=document.createElement('script'),b=document.getElementsByTagName('script')[0];a.type='text/javascript',a.async=!0,a.src='/sw-register.js?v='+Date.now(),b.parentNode.insertBefore(a,b)};</script></body></html>
+</tbody>
+</table>
+<p>理解「进入/重组/退出组合」与「SavedInstanceState 重建」的差异后，就能在开发中按场景选用 <code>remember</code> 或 <code>rememberSaveable</code>，避免状态被意外重置。</p></div></article><script type="module">var e=document.querySelector(`.post-body`);if(e){let t=document.createElement(`span`);t.className=`sr-only`,t.setAttribute(`role`,`status`),t.setAttribute(`aria-live`,`polite`),e.append(t);let n=new WeakMap,r=!1,i;function a(e){let t=document.activeElement instanceof HTMLElement?document.activeElement:null,n=window.getSelection(),r=n?Array.from({length:n.rangeCount},(e,t)=>n.getRangeAt(t).cloneRange()):[],i=document.createElement(`textarea`);i.value=e,i.setAttribute(`readonly`,``),i.style.position=`fixed`,i.style.opacity=`0`,document.body.append(i);try{return i.focus({preventScroll:!0}),i.select(),document.execCommand(`copy`)}catch{return!1}finally{i.remove(),t?.focus({preventScroll:!0}),n&&(n.removeAllRanges(),r.forEach(e=>n.addRange(e)))}}e.querySelectorAll(`.code-copy`).forEach(e=>{e.hidden=!1}),e.addEventListener(`click`,async o=>{let s=o.target;if(!(s instanceof Element))return;let c=s.closest(`.code-copy`);if(!c||!e.contains(c))return;let l=c.closest(`.code-window`)?.querySelector(`:scope > pre > code`);if(!l||r)return;r=!0,window.clearTimeout(n.get(c));let u=!1;try{navigator.clipboard?.writeText?(await navigator.clipboard.writeText(l.textContent||``),u=!0):u=a(l.textContent||``)}catch{u=a(l.textContent||``)}finally{r=!1}c.dataset.state=u?`copied`:`error`,c.title=u?`已复制`:`复制失败`,window.clearTimeout(i),t.textContent=u?`代码已复制`:`代码复制失败`,i=window.setTimeout(()=>{t.textContent=``},2e3),n.set(c,window.setTimeout(()=>{delete c.dataset.state,c.title=`复制代码`},2e3))})}</script><script type="module" src="/_astro/_...slug_.astro_astro_type_script_index_1_lang.Diuwmarm.js"></script></main><footer class="site-footer"><div class="footer-rule">© 2026 <a href="/">D&amp;JのZONE</a></div><nav class="footer-nav" aria-label="页脚导航"><a href="/about/">关于</a></nav></footer></div><script type="module">var e=document.querySelector(`.menu-toggle`);function t(t){e?.setAttribute(`aria-expanded`,String(t)),e?.setAttribute(`aria-label`,t?`关闭菜单`:`打开菜单`),document.querySelector(`#menu`)?.classList.toggle(`is-visible`,t)}e?.addEventListener(`click`,()=>{let n=e.getAttribute(`aria-expanded`)!==`true`;t(n),n&&document.querySelector(`#menu a`)?.focus()}),document.addEventListener(`keydown`,n=>{n.key===`Escape`&&e?.getAttribute(`aria-expanded`)===`true`&&(t(!1),e.focus())});var n=document.querySelector(`.theme-toggle`);function r(){let e=document.documentElement.classList.contains(`dark`);n?.setAttribute(`aria-pressed`,String(e)),document.querySelector(`meta[name="theme-color"]`)?.setAttribute(`content`,e?`#1c1916`:`#f8f6f0`)}r(),n?.addEventListener(`click`,()=>{let e=document.documentElement.classList.toggle(`dark`);try{localStorage.theme=e?`dark`:`light`}catch{}r()});</script><script>
+if (location.hostname === "dejinlu.cn") {
+  window._hmt = window._hmt || [];
+  (function () {
+    var s = document.createElement("script");
+    s.src = "https://hm.baidu.com/hm.js?456d489b36d14e73cf4e36ecf2114b5d";
+    document.head.appendChild(s);
+  })();
+}
+    </script></body></html>
