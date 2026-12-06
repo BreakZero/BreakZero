@@ -1,1 +1,0 @@
-export{n as createArchitectureServices}from"./chunk-6AZGARVD.DLmfmDLp.js";import"./chunk-FOHPRMQF.DOgfUG1a.js";
