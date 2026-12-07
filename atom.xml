@@ -3,7 +3,7 @@
 <feed xmlns="http://www.w3.org/2005/Atom">
     <id>https://dejinlu.cn/</id>
     <title>D&amp;JのZONE</title>
-    <updated>2026-12-06T11:23:22.748Z</updated>
+    <updated>2026-12-07T12:13:17.260Z</updated>
     <generator>Astro-Theme-Retypeset with Feed for Node.js</generator>
     <author>
         <name>D&amp;J</name>
@@ -18,22 +18,16 @@
         <id>https://dejinlu.cn/posts/3a3e054e/</id>
         <link href="https://dejinlu.cn/posts/3a3e054e/"/>
         <updated>2026-09-06T06:01:14.000Z</updated>
-        <summary type="html"><![CDATA[一次 3 分钟完成开发、却在验证阶段耗尽 5 小时额度的经历，让我重新梳理 Codex 的 token 消耗：从上下文、推理到验证，怎样减少无效工作。]]></summary>
-        <content type="html"><![CDATA[<h1>一个 3 分钟完成开发、却耗尽 5 小时额度的任务意外</h1>
-<p>这件事最初是从一次并行任务开始的。我要给一个 iOS 客户端接入新功能，改动牵涉 iOS、API 两端，还需要读取 Obsidian 里的 TaskSpec 文档。为了试试多个子 Agent 并行工作的效果，我把任务拆开推进。开发阶段确实很快，3 分多钟就完成了代码编写，进入验证阶段。</p>
-<p>真正意外发生在后面。验证过程中，任务多次申请使用 Docker、Xcode 等工具；我逐一批准，但验证还没有跑完，5 小时限额已经耗尽，还额外用了 2 刀的 credit。代码产出只有几个文件，消耗却像一次大型任务。</p>
-<p>这让我开始重新审视「并行」的代价。于是有了这样的思考：输出代码并没有想象中那么多，token 到底花在哪里？</p>
-<p>另外 Codex 更新后，感觉 token 消耗变快，而且很明显了。对 Plus 订阅用户而言，5 小时额度有时只能支撑半小时左右的实际工作，随后只能等待下一个窗口。</p>
-<p>所以必须要弄清楚怎么省，要想了解如何省token，先弄明白token花在什么地方了？</p>
-<h2>先还原消耗路径：token 花在了代码之外</h2>
-<p>通过ChatGPT了解到，这次任务的过程很典型。它包含理解任务、定位项目、分发子任务、实现、验证和排查验证结果这一整条链路。每一步都合理，叠在一起却很贵。</p>
-<p>任务开始时，Agent 要读取指令、项目规则、Skill 和 TaskSpec，建立对 iOS、API 与文档的共同理解。多个子 Agent 并行后，每个 Agent 又各自加载一遍相关上下文、浏览目录、搜索文件和推理实现路径。并行缩短了开发时间，也把这些固定成本压缩到了同一段时间里。</p>
-<p>真正容易失控的是验证。构建指定 Scheme、拉起 Docker、运行测试、读取日志、根据失败重试，每一个动作都会继续产生上下文和工具输出。如果验证目标没有提前收窄，Agent 很容易从「确认这几个文件能工作」滑到「把环境里所有不确定性都查一遍」。代码已经完成，消耗却仍在增长。</p>
-<p>把账拆开看，问题就清楚了。多 Agent 和验证本身都有价值，只是任务的不同阶段需要不同的上下文和预算。该并行的地方发生了重复，该收敛的地方又没有及时止损。</p>
-<h2>解决问题：把信息和预算放到该出现的地方</h2>
-<h3>让规则按作用域出现</h3>
-<p>AGENTS.md 不适合做成一个包罗万象的大文件。按我现在的项目结构，分层会更合适：Workspace 层负责工作流和项目路由，Project 层说明项目级约束，Repo 层再放架构、验证和具体的 Skill 路由。</p>
-<p>我的项目目前这样分层：</p>
+        <summary type="html"><![CDATA[代码 3 分多钟就写完了，Codex 的 5 小时额度却在验证结束前用光了。复盘这次 iOS 和 API 并行开发，我想弄清哪些资料可以少读一遍，验证又该停在哪一步。]]></summary>
+        <content type="html"><![CDATA[<p><img src="/images/codex-token-optimization-hero.webp" alt="" /></p>
+<p>有次我想试试 Codex 的并行开发，就把一个 iOS 功能拆给几个子 Agent。需求写在 Obsidian 的 TaskSpec 里，客户端和 API 两边都要改。3 分多钟，代码就写完了。</p>
+<p>麻烦出在验证。Codex 接连申请用 Docker 和 Xcode，我一项项批了。测试还没跑完，5 小时额度先用光了，又花了 2 美元。回头看，代码一共也就改了几个文件。额度都花在哪儿了？</p>
+<h2>同一份 TaskSpec，可能读了好几遍</h2>
+<p>动手之前，Agent 得找需求、读仓库规则，再顺着代码找到要改的地方。要是 iOS 和 API 两边都从头找，那份 TaskSpec 就得各读一遍，目录和规则也可能各查一遍。两边可以同时动手，找资料花的工夫还在。</p>
+<p>到了验证，麻烦的是重试。一个构建命令报错，后面可能跟着几轮读日志、查配置和重跑。要是事先只说“跑一下验证”，Codex 很容易顺着报错往下查。查了半天，可能还在处理本机环境，那几个文件连测都没测到。</p>
+<h2>分工前，我会多给几条路径</h2>
+<p>再做一次，我会把 TaskSpec 的文件路径和对应小节、iOS 的功能入口、API 模块一起交给 Codex，再圈出这次能改的文件。两边各自打开相关的内容，就能开始干活，省得重新翻一遍 Vault 和工作区。</p>
+<p>有些事每次都得交代，我就把它们放进 <code>AGENTS.md</code>。我的目录大致长这样。</p>
 <pre><code>Workspace/
 ├── AGENTS.md
 └── Development/
@@ -45,37 +39,15 @@
     └── web/
         └── AGENTS.md
 </code></pre>
-<p>关键不在文件数量，而在边界清楚。每条规则只在它真正生效的范围内出现，不要在多个层级重复描述同一件事。AGENTS.md 负责边界、路由和强制约束；Skill 负责具体做法。相同类型的规则只保留一个事实来源，既能减少上下文，也能避免规则相互打架。</p>
-<p>Skill 也不必全部自动加载。高频、与当前开发类型强相关的能力，可以由 AGENTS.md 路由；低频能力则在 Prompt 明确需要时再加载。以 iOS 功能开发为例，<code>swift-architecture</code>、<code>swift-concurrency</code>、<code>swiftui-navigation</code> 可以作为高频 Skill，其他能力通过按需路由（Skill routing）进入上下文。知识仍然可用，只是不必每次任务都背着走。</p>
-<h3>缩小探索空间，别让 Agent 每次重新认识项目</h3>
-<p>Agent 的探索成本和搜索空间直接相关。面对一个 Workspace，它不该每次都重新认识整个开发目录；面对一个文档库，也不该默认扫描整个 Vault。</p>
-<p>Prompt 里最好明确 Target Project、Target Feature、Target Files、Allowed Changes，以及 Do Not Touch。文档任务也一样，从指定项目目录收敛到具体文档，再收敛到需要处理的 Section。以这次任务为例，应该直接指出所需的 TaskSpec、iOS 模块和 API 模块，避免让每个 Agent 都从整个 Workspace 或 Vault 里找入口。</p>
-<p>给出这些边界，不是在束缚 Agent，而是在替它省掉无意义的查找和猜测。</p>
-<h3>给推理和验证单独设预算</h3>
-<p>高推理预算应该留给真正需要权衡的地方。架构设计可以用 High，复杂调试可以用 Medium 或 High；普通 UI 修改和常规实现通常用 Low 或 Medium 就够了。验证阶段更适合保持低预算，因为它的任务是根据明确标准确认结果，而不是重新做一轮架构思考。</p>
-<p>验证范围也应和改动范围对应。一个更实用的默认组合是：构建指定 Scheme，再运行当前任务新增或直接相关的 Unit Test。UI 的视觉确认交给人，UI Test 不作为默认自动步骤。这里不是放弃质量，而是把「机器能稳定、低成本验证的内容」交给机器，避免为了形式完整而引入大段日志、环境噪声和无效重试。</p>
-<p>还需要给验证设定停止条件。例如，某个 Docker 或 Xcode 问题若与本次改动没有直接关系，就记录为环境阻塞，不继续无限重试；如果需要扩大验证范围，应先说明原因和预期收益。批准工具权限并不等于批准无边界地排查，二者需要分开管理。</p>
-<h3>用 Spec 和 Plan 换掉后期返工</h3>
-<p>最划算的优化，往往发生在 Codex 大规模读取代码之前。Spec 要写清做什么、不做什么、修改边界和验收标准；Plan 再落到修改哪些模块、按什么顺序改、有哪些风险、怎样验证。可定义一些模板，保证输出格式。</p>
-<p>这套流程的重点不是增加文档，而是提前消除歧义。需求和验收标准越清楚，Agent 越不需要一边探索、一边实现、一边猜用户到底要什么。前面多花一点时间收敛，后面就少读一遍代码、少改一轮方案，也少跑一轮验证。</p>
-<h2>三条足够先落地的原则</h2>
-<ol>
-<li>
-<p><strong>收敛 AGENTS.md 和 Skill 上下文。</strong> 不要把所有工程规则和能力默认塞进每次任务。AGENTS.md 只保留当前层级的边界、路由和强制约束，Skill 在真正需要时再加载。这样既能减少固定 token 成本，也能降低规则重复和冲突。</p>
-</li>
-<li>
-<p><strong>不要所有任务都用 Medium 或 High Reasoning。</strong> 架构取舍、复杂 Debug 值得使用更高的推理预算；常规 UI 修改、简单实现和明确的验证任务通常不需要。推理强度应随问题复杂度变化，把昂贵的思考留给确实有不确定性的环节。</p>
-</li>
-<li>
-<p><strong>Verification 必须按变更范围验证。</strong> 改了哪个模块，就构建对应的 Scheme、运行直接相关的测试。不要因为改了几个文件，就默认拉起全量测试、多个 Scheme 和无关的环境排查。验证的目标是为当前改动提供足够证据，不必穷尽整个工程的所有可能问题。</p>
-</li>
-</ol>
-<p>子 Agent 也应该遵循同一套原则。只有子任务可以独立交付、几乎不用共享上下文时，并行才值得；如果每个 Agent 都要读同一份 TaskSpec、扫描同一套仓库、等待同一轮验证，速度虽然更快，token 成本往往也会成倍增加。</p>
-<h2>总结：优化的对象是 Agent 的信息流</h2>
-<p>经过这些收敛，可以把 Codex 的 token 优化归纳为四个方向：Context Engineering、Agent Routing、Reasoning Budget 和 Verification Budget。</p>
-<p>它们分别处理四个问题：什么信息需要进入上下文，什么能力应在何时加载，哪些决策值得高强度推理，哪些检查值得为结果付出成本。落到日常任务里，目标很朴素：减少无效 Context、重复探索、高成本推理、无意义验证和返工，提高一次任务完成率。</p>
-<p>好的 token 优化，不是让 Agent 知道得更少，也不是为了省 token 放弃并行和验证。关键是让它在合适的时间拿到完成当前任务所需的信息，并在已经获得足够证据后停止。token 降下来只是结果，更稳定的 Agent 行为和更清楚的工作流才是这套方法真正留下来的东西。</p>
-<p>以上只是我基于一次实际任务和日常使用的个人思考。若有理解不准确或遗漏之处，欢迎指正。</p>
+<p>最外面的 <code>AGENTS.md</code> 告诉 Codex 去哪里找项目，也写通用的工作流程。<code>Development/</code> 里放几个仓库共用的约定。到了具体仓库，再看架构和构建命令。一条规则有一个地方可查就够了。</p>
+<p>Skill 我按任务挑。碰到 Swift 并发就读 <code>swift-concurrency</code>，要处理导航再读 <code>swiftui-navigation</code>。涉及架构调整，可以参考 <code>swift-architecture</code>。</p>
+<h2>能不能并行，要看接口定了没有</h2>
+<p>接口要返回什么，客户端要走通哪条路径，我会在 TaskSpec 里写清楚。接口定了，两边就能各做各的。要是让两个 Agent 各猜一版，写完后还得重新对字段和行为，前面省下的时间很容易花在这里。</p>
+<p>分到手上的活已经说得很细，常规实现和检查用 Low 或 Medium 通常就够了。要权衡架构方案，或者碰上原因一时查不出来的故障，我会考虑开到 High。</p>
+<h2>Docker 起不来，要查到哪一步</h2>
+<p>我会在 Plan 里列明每条验收对应的构建或测试，也标一下哪些检查得等另一边做完。拿这次改动来说，iOS 端构建指定的 Scheme，跑新增和直接受影响的单元测试，API 端跑对应的接口测试。界面效果我自己打开客户端看。需要覆盖特定交互，再加 UI 测试。</p>
+<p>Docker 要是起不来，我会先问它挡住了哪项测试。如果接口测试确实依赖它，就记下报错，把那项标成待验证。要继续查，也得说得出查完能确认什么。要是约定的检查用不上 Docker，排查就可以停在这里。</p>
+<p>那次我记得最清楚的是代码写完用了 3 分多钟。下次我也会记下验证什么时候结束、整个任务用了多少额度。光看代码写得多快，很难判断这次并行值不值。</p>
 ]]></content>
         <author>
             <name>D&amp;J</name>
@@ -892,71 +864,50 @@ Runtime 执行工具或处理结果
         <published>2026-08-04T03:12:01.000Z</published>
     </entry>
     <entry>
-        <title type="html"><![CDATA[单台 VPS 部署 API（下）：拉取镜像、PostgreSQL、Nginx 与 HTTPS]]></title>
+        <title type="html"><![CDATA[单台 VPS 部署 API（下）运行 Compose 服务并配置 HTTPS]]></title>
         <id>https://dejinlu.cn/posts/c8b3f21e/</id>
         <link href="https://dejinlu.cn/posts/c8b3f21e/"/>
         <updated>2026-07-18T04:08:03.000Z</updated>
-        <summary type="html"><![CDATA[「单台 VPS 部署 API」系列下篇：在 Ubuntu VPS 上用 Docker Compose 运行 API 和 PostgreSQL，配置 Nginx，并申请和续期 Let's Encrypt 证书。]]></summary>
-        <content type="html"><![CDATA[<h1>单台 VPS 部署 API（下）：拉取镜像、PostgreSQL、Nginx 与 HTTPS</h1>
-<p>上一篇把 API 镜像推送到了 Docker Hub。这一篇转到 Ubuntu VPS：拉取镜像，运行 API 和 PostgreSQL，再让 Nginx 接管公网流量和 HTTPS。</p>
-<pre><code>Internet → Nginx :80/:443 → API :3000（内部网络） → PostgreSQL :5432（内部网络）
+        <summary type="html"><![CDATA[在 Ubuntu VPS 上运行 API 和 PostgreSQL，用 Nginx 接入 HTTPS，并验证证书续期、镜像更新和回滚。]]></summary>
+        <content type="html"><![CDATA[<p><a href="/posts/9e7d1a5f/">上篇</a>已经把 API 镜像推送到 Docker Hub。这一篇从 Ubuntu VPS 开始，用 Docker Compose 运行 API 和 PostgreSQL。先确认公网 HTTP 能访问健康检查，再申请证书并切到 HTTPS，最后演练续期和镜像更新。</p>
+<pre><code>公网 → Nginx :80/:443 → API :3000 → PostgreSQL :5432
 </code></pre>
-<hr />
-<h2>一、前置条件与 Docker</h2>
-<p>开始前需要准备：</p>
-<ul>
-<li><strong>Ubuntu LTS VPS</strong> 与 sudo 权限</li>
-<li><strong>已指向 VPS 的域名</strong>（示例 <code>api.example.com</code>）</li>
-<li><strong>已开放</strong> TCP 80/443</li>
-<li><strong>Docker Hub 私有镜像</strong></li>
-<li><strong>API 的 <code>GET /health</code></strong> 健康检查端点</li>
-</ul>
-<blockquote>
-<p>Let's Encrypt 不为裸 IP 签发这里使用的普通 HTTPS 证书。域名必须正确解析到 VPS，公网也要能访问 80 端口，HTTP-01 验证才能通过。</p>
-</blockquote>
-<p>安装 Docker 前，先按照 <a href="https://docs.docker.com/engine/install/ubuntu/#install-using-the-repository">Docker Engine 在 Ubuntu 上使用官方仓库安装</a> 配置 Docker 官方 apt 仓库。Ubuntu 默认软件源不包含 Docker CE，直接执行 <code>apt install docker-ce</code> 通常会看到 <code>Unable to locate package</code>。</p>
-<p>完成仓库设置后，安装 Docker：</p>
+<h2>确认域名和 VPS 环境</h2>
+<p>准备一台有 sudo 权限的 Ubuntu LTS VPS，把域名解析到服务器，并在防火墙和云主机的安全组放行 TCP 80/443。下文中的 <code>api.example.com</code>、Docker Hub 用户名和联系邮箱都要换成自己的值。API 镜像沿用上篇的版本标签 <code>1.0.0</code>，服务需要在容器内监听 <code>0.0.0.0:3000</code> 并提供 <code>GET /health</code>。</p>
+<p>本文使用 Let's Encrypt 的 HTTP-01 验证。签发和续期时，验证服务会从公网访问域名的 80 端口，所以 DNS 和 HTTP 要先通。<a href="https://letsencrypt.org/docs/challenge-types/#http-01-challenge">Let's Encrypt 的 HTTP-01 验证</a></p>
+<h2>安装 Docker 和 Compose</h2>
+<p>按官方步骤添加 Docker 的 apt 仓库。只用 Ubuntu 默认软件源直接安装 <code>docker-ce</code>，可能会遇到 <code>Unable to locate package</code>。<a href="https://docs.docker.com/engine/install/ubuntu/#install-using-the-repository">Docker Engine 的 Ubuntu 安装文档</a></p>
 <pre><code>sudo apt update
-sudo apt install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+sudo apt install -y docker-ce docker-ce-cli containerd.io \
+  docker-buildx-plugin docker-compose-plugin
 sudo systemctl enable --now docker
-docker version
+sudo docker version
 docker compose version
 </code></pre>
-<p>把当前用户加入 docker 组。这个改动要重新登录 SSH 才会生效：</p>
+<p>下面的命令以当前部署用户运行。让该用户加入 <code>docker</code> 组，再退出并重新登录 SSH。这个组拥有近似 root 的主机控制能力，只给可信用户开通。</p>
 <pre><code>sudo usermod -aG docker "$USER"
 exit
 </code></pre>
-<p>重新登录后运行 <code>docker ps</code>，确认当前用户可以访问 Docker。</p>
-<blockquote>
-<p><strong>安全提醒</strong>：docker 组几乎拥有 root 级别的主机控制能力，只把可信用户加入该组。</p>
-</blockquote>
-<hr />
-<h2>二、部署目录、环境变量与拉取镜像</h2>
-<h3>2.1 创建目录结构</h3>
-<pre><code>sudo mkdir -p /opt/backend/nginx/conf.d /opt/backend/certbot/www /opt/backend/certbot/conf
+<p>重新登录后运行 <code>docker ps</code>。能列出容器列表，说明当前用户可以访问 Docker。</p>
+<h2>准备部署目录和环境变量</h2>
+<p>在 VPS 上创建部署目录，并把它交给当前用户。除了编辑文件和首次安装 Docker，后续的 Compose 命令都在 <code>/opt/backend</code> 执行。</p>
+<pre><code>sudo mkdir -p /opt/backend/{nginx/conf.d,certbot/www,certbot/conf}
 sudo chown -R "$USER":"$USER" /opt/backend
 cd /opt/backend
 </code></pre>
-<h3>2.2 创建环境变量文件</h3>
-<p>创建 <code>.env</code>：</p>
+<p>创建 <code>.env</code>。数据库用 <code>POSTGRES_PASSWORD</code> 初始化用户密码，API 用 <code>DATABASE_URL</code> 连接同一个用户，因此两处占位符要换成同一个密码。连接串里的密码如果含有 <code>@</code>、<code>:</code> 等 URI 特殊字符，只在连接串中对这些字符做百分号编码。</p>
 <pre><code>POSTGRES_USER=app_user
 POSTGRES_PASSWORD=REPLACE_WITH_A_LONG_RANDOM_PASSWORD
 POSTGRES_DB=app_db
-DATABASE_URL=postgresql://app_user:***@postgres:5432/app_db
+DATABASE_URL=postgresql://app_user:REPLACE_WITH_A_LONG_RANDOM_PASSWORD@postgres:5432/app_db
 </code></pre>
 <pre><code>chmod 600 .env
-</code></pre>
-<h3>2.3 拉取镜像</h3>
-<p>使用 <strong>Docker Hub Personal Access Token</strong> 登录，然后拉取镜像：</p>
-<pre><code>docker login
+docker login --username YOUR_DOCKERHUB_USER
 docker pull YOUR_DOCKERHUB_USER/backend-api:1.0.0
 </code></pre>
-<blockquote>
-<p>登录信息保存在当前用户的 <code>~/.docker/config.json</code> 中，不要提交这个文件，也不要把其中的内容复制到脚本里。</p>
-</blockquote>
-<hr />
-<h2>三、docker-compose.yml</h2>
-<p>创建 <code>/opt/backend/docker-compose.yml</code>：</p>
+<p>Docker Hub 的密码提示处输入有拉取权限的 Personal Access Token。拉取完成后应看到 <code>backend-api:1.0.0</code>。登录凭据可能由凭据助手保管，也可能写入当前用户的 <code>~/.docker/config.json</code>，把该文件留在部署机上。<a href="https://docs.docker.com/reference/cli/docker/login/">Docker 登录文档</a></p>
+<h2>配置 Compose 服务</h2>
+<p>在 <code>/opt/backend</code> 创建 <code>docker-compose.yml</code>，把 API 镜像地址换成上一步拉取的地址。</p>
 <pre><code>services:
   api:
     image: YOUR_DOCKERHUB_USER/backend-api:1.0.0
@@ -981,7 +932,7 @@ docker pull YOUR_DOCKERHUB_USER/backend-api:1.0.0
     expose:
       - "5432"
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $POSTGRES_USER -d $$POSTGRES_DB"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -1005,13 +956,10 @@ docker pull YOUR_DOCKERHUB_USER/backend-api:1.0.0
 volumes:
   postgres_data:
 </code></pre>
-<blockquote>
-<p><strong>注意</strong>：API 和 PostgreSQL 只使用 <code>expose</code>，端口仅在 Compose 内部网络中可见；Nginx 才通过 <code>ports</code> 向公网开放 80/443。数据库保存在命名 volume 中。除非确实要删除数据库，否则不要执行 <code>docker compose down -v</code>。</p>
-</blockquote>
-<hr />
-<h2>四、HTTP、Nginx 与证书</h2>
-<h3>4.1 首次 HTTP 配置</h3>
-<p>第一次启动时还没有证书，先创建一份只监听 HTTP 的 <code>nginx/conf.d/api.conf</code>：</p>
+<p>PostgreSQL 通过健康检查后，Compose 才会启动 API。API 用服务名 <code>postgres</code> 连接数据库，Nginx 用服务名 <code>api</code> 转发请求。主机只发布 Nginx 的 80 和 443 端口，API 和 PostgreSQL 通过 Compose 网络通信。数据库数据保存在命名卷 <code>postgres_data</code> 中，<code>docker compose down -v</code> 会删除该卷。<a href="https://docs.docker.com/compose/how-tos/networking/">Docker Compose 网络</a></p>
+<h2>先跑通 HTTP，再签发证书</h2>
+<h3>用 HTTP 验证健康检查</h3>
+<p>第一次启动时还没有证书。先写一份只监听 80 端口的 <code>nginx/conf.d/api.conf</code>，并把其中的域名换成已解析到 VPS 的地址。</p>
 <pre><code>server {
     listen 80;
     server_name api.example.com;
@@ -1025,19 +973,23 @@ volumes:
     }
 }
 </code></pre>
-<p>把示例域名换成自己的域名，然后启动服务：</p>
-<pre><code>docker compose pull
-docker compose up -d
+<pre><code>docker compose config --quiet
+docker compose pull
+docker compose up -d nginx
+docker compose ps
 curl -i http://api.example.com/health
 </code></pre>
-<h3>4.2 申请 SSL 证书</h3>
+<p>启动 <code>nginx</code> 时，Compose 会同时启动它依赖的 API 和数据库。Certbot 留到申请证书时再按需运行。检查 <code>docker compose ps</code>，等 PostgreSQL 变为 <code>healthy</code>，再从外部请求域名，确认健康检查得到 2xx。</p>
+<h3>申请证书</h3>
+<p>把命令里的邮箱和域名替换成自己的值。Certbot 用 <code>webroot</code> 在共享目录写入验证文件，Nginx 从同一目录提供这个文件，Let's Encrypt 通过公网 HTTP 读取它。<a href="https://eff-certbot.readthedocs.io/en/stable/using.html#webroot">Certbot 的 webroot 模式</a></p>
 <pre><code>docker compose run --rm certbot certonly \
   --webroot --webroot-path=/var/www/certbot \
   --email YOUR_EMAIL@example.com --agree-tos --no-eff-email \
   -d api.example.com
 </code></pre>
-<h3>4.3 替换为 HTTPS 配置</h3>
-<p>证书签发成功后，把 <code>nginx/conf.d/api.conf</code> 更新为：</p>
+<p>签发成功后，宿主机的 <code>certbot/conf/live/api.example.com/</code> 下应能找到证书和私钥的链接。Nginx 容器里对应的路径是 <code>/etc/letsencrypt/live/api.example.com/</code>。</p>
+<h3>切换到 HTTPS</h3>
+<p>把同一份 <code>nginx/conf.d/api.conf</code> 换成下面的配置，域名和证书目录一起换。80 端口继续提供 ACME 验证路径，其余请求跳转到 HTTPS。</p>
 <pre><code>server {
     listen 80;
     server_name api.example.com;
@@ -1059,41 +1011,30 @@ server {
     }
 }
 </code></pre>
-<blockquote>
-<p><strong>注意</strong>：保留 ACME 路径，否则续期验证可能失败。<code>ssl_certificate</code> 后面没有冒号。</p>
-</blockquote>
-<p>重新加载 Nginx：</p>
 <pre><code>docker compose exec nginx nginx -t
 docker compose exec nginx nginx -s reload
 curl -I http://api.example.com/health
 curl -i https://api.example.com/health
 </code></pre>
-<hr />
-<h2>五、自动续期与更新</h2>
-<h3>5.1 Certbot 自动续期</h3>
-<p>运行 <code>crontab -e</code>，加入下面这行：</p>
+<p><code>nginx -t</code> 应通过。HTTP 请求应收到 <code>301</code>，带有指向 HTTPS 的 <code>Location</code>。通过 HTTPS 请求同一个健康端点，应收到 2xx。</p>
+<h2>演练续期和镜像更新</h2>
+<h3>证书自动续期</h3>
+<p>以部署用户运行 <code>crontab -e</code>，加入下面这行。任务每天尝试续期，命令成功后重新加载 Nginx，使它读到当前证书。</p>
 <pre><code>17 3 * * * cd /opt/backend &amp;&amp; docker compose run --rm certbot renew --quiet &amp;&amp; docker compose exec -T nginx nginx -s reload
 </code></pre>
-<p>演练续期：</p>
+<p>先手动演练一次，确认 Certbot 仍能通过公网请求完成域名验证。</p>
 <pre><code>docker compose run --rm certbot renew --dry-run
 </code></pre>
-<h3>5.2 更新 API 镜像</h3>
-<p>发布新版本时，先修改 Compose 文件中的 API 镜像标签，再执行：</p>
+<h3>更新或回滚 API</h3>
+<p>把 Compose 文件里的 API 镜像标签改成新版本，再执行以下命令。重建 API 容器后，它在内部网络的 IP 可能变化，重新加载 Nginx 可以让这份配置重新解析上游地址。<a href="https://docs.docker.com/compose/how-tos/networking/#updating-containers-on-the-network">更新容器时的网络行为</a></p>
 <pre><code>docker compose pull api
 docker compose up -d api
 docker compose logs --tail=100 api
+docker compose exec -T nginx nginx -s reload
 curl -fsS https://api.example.com/health
 </code></pre>
-<p>需要回滚时，把标签改回旧版本，再重新启动 API。</p>
-<hr />
-<h2>总结</h2>
-<p>现在，API 和 PostgreSQL 跑在 Compose 内部网络中，公网请求由 Nginx 转发，证书则交给 Certbot 续期。这套配置可以作为单机部署的起点，但数据库备份和日志管理还得单独补上。</p>
-<p>接下来可以补充：</p>
-<ul>
-<li>PostgreSQL 异地备份策略</li>
-<li>Docker 日志轮转配置</li>
-<li>Docker Compose 健康检查告警</li>
-</ul>
+<p>检查 API 日志，等服务启动后确认 HTTPS 健康检查通过。要回滚时，把标签改回上一版，再按这组命令拉取、启动和验证。若发布还改了数据库结构，需要同时考虑旧版本和数据库结构的兼容性。</p>
+<p>部署完成后，用 HTTPS 访问 API，核对续期演练结果，再确认能按标签回滚镜像。数据库备份、日志轮转和告警可以在这套配置上另行安排。</p>
 ]]></content>
         <author>
             <name>D&amp;J</name>
@@ -1102,33 +1043,19 @@ curl -fsS https://api.example.com/health
         <published>2026-07-18T04:08:03.000Z</published>
     </entry>
     <entry>
-        <title type="html"><![CDATA[单台 VPS 部署 API（上）：环境准备与 Docker Hub 镜像发布]]></title>
+        <title type="html"><![CDATA[单台 VPS 部署 API（上）构建并发布 Docker 镜像]]></title>
         <id>https://dejinlu.cn/posts/9e7d1a5f/</id>
         <link href="https://dejinlu.cn/posts/9e7d1a5f/"/>
         <updated>2026-07-18T04:05:03.000Z</updated>
-        <summary type="html"><![CDATA[「单台 VPS 部署 API」系列上篇：在 macOS 和 OrbStack 中搭建本地环境，构建 Docker 镜像并推送到 Docker Hub。VPS 只保存部署配置和环境变量，不放源码。]]></summary>
-        <content type="html"><![CDATA[<h1>单台 VPS 部署 API（上）：环境准备与 Docker Hub 镜像发布</h1>
-<p>这套部署方式很直接：在 <strong>Mac + OrbStack</strong> 上开发和构建镜像，把带版本号的镜像推送到 <strong>Docker Hub</strong>，最后由 Ubuntu VPS 通过 Docker Compose 运行。VPS 上只放部署文件、环境变量、Nginx 配置和数据卷，不需要上传 Git 仓库或 <code>src</code> 目录。</p>
-<blockquote>
-<p><strong>注意</strong>：多阶段构建不能绝对保护源码。最终镜像里可以不包含 TypeScript 文件，但编译后的 JavaScript 仍能被分析。密码、令牌和私钥不要写进镜像。</p>
-</blockquote>
-<hr />
-<h2>一、环境说明</h2>
-<p>本地需要安装 <strong>OrbStack、Node.js LTS、npm 和 Git</strong>，并准备一个 <strong>Docker Hub 账号</strong>。下文在 macOS 上操作，PostgreSQL 跑在 OrbStack 容器里。</p>
-<p>VPS 可以从下面的配置起步：</p>
-<ul>
-<li><strong>系统</strong>：Ubuntu 24.04 LTS（或仍受支持的 LTS）</li>
-<li><strong>配置</strong>：2 vCPU、4 GB RAM、40 GB 以上 SSD/NVMe</li>
-<li><strong>网络</strong>：公网 IPv4，开放 TCP 80/443</li>
-<li><strong>安全</strong>：SSH 仅对可信 IP 开放</li>
-</ul>
-<blockquote>
-<p>1 GB 内存也能用来试验，不过 API、PostgreSQL 和 Docker 跑在一起时，余量会很小。</p>
-</blockquote>
-<hr />
-<h2>二、本地 PostgreSQL</h2>
-<p>创建 <code>compose.dev.yml</code>：</p>
-<pre><code>services:
+        <summary type="html"><![CDATA[在 Mac 上用 OrbStack 启动 PostgreSQL，构建和验证 API 镜像，再把带版本标签的镜像推送到 Docker Hub。]]></summary>
+        <content type="html"><![CDATA[<p>这套部署流程从 Mac 开始。在 macOS 上用 OrbStack 启动 PostgreSQL，确认 Node.js API 能连接数据库，再构建镜像、做一次容器内验证，并将带版本标签的镜像推到 Docker Hub。Ubuntu VPS 通过 Docker Compose 拉取镜像，服务器上只需准备部署配置、环境变量和数据卷。</p>
+<h2>准备开发和部署环境</h2>
+<p>本地需要 OrbStack、Node.js、npm 和 Git，以及一个 Docker Hub 账号。示例使用 Node.js 22 和 PostgreSQL 16，假设仓库里有 <code>package-lock.json</code>，<code>npm run build</code> 会生成 <code>dist/server.js</code>。服务启动时读取 <code>DATABASE_URL</code>，监听 <code>0.0.0.0:3000</code>，并提供 <code>GET /health</code>。</p>
+<p>VPS 可以从 Ubuntu 24.04 LTS、2 vCPU、4 GB 内存和 40 GB 磁盘起步，具体资源按 API 和数据库的负载调整。公网需要能访问 80 和 443 端口，SSH 只对可信来源开放。构建前，还需要确认 VPS 的 CPU 架构。可以在 VPS 上运行 <code>uname -m</code>，<code>x86_64</code> 对应 <code>linux/amd64</code>，<code>aarch64</code> 对应 <code>linux/arm64</code>。<a href="https://docs.docker.com/build/building/multi-platform/">Docker 多平台构建</a></p>
+<h2>在 Mac 上启动 PostgreSQL</h2>
+<p>在 API 项目根目录创建 <code>compose.dev.yml</code>。项目名固定为 <code>backend-api-dev</code>，后面测试 API 镜像时会用到它的默认网络。</p>
+<pre><code>name: backend-api-dev
+services:
   postgres:
     image: postgres:16
     environment:
@@ -1139,20 +1066,24 @@ curl -fsS https://api.example.com/health
       - "127.0.0.1:5432:5432"
     volumes:
       - postgres_dev_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "app_user", "-d", "app_db"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
 volumes:
   postgres_dev_data:
 </code></pre>
-<p>启动并验证：</p>
-<pre><code>docker compose -f compose.dev.yml up -d
-docker compose -f compose.dev.yml exec postgres psql -U app_user -d app_db
+<p>在同一个目录启动容器，等数据库健康检查通过，再执行一条查询。</p>
+<pre><code>docker compose -f compose.dev.yml up -d --wait
+docker compose -f compose.dev.yml exec postgres \
+  psql -U app_user -d app_db -c 'SELECT current_database();'
 </code></pre>
-<p>本机运行 API 时的数据库连接字符串：</p>
-<pre><code>DATABASE_URL=postgresql://app_user:***@localhost:5432/app_db
+<p>查到的库名应为 <code>app_db</code>。在 Mac 上直接运行 API 时，用下面的连接字符串。端口绑定到了 <code>127.0.0.1</code>，本机开发可以访问，其他容器则可以通过 Compose 网络里的服务名 <code>postgres</code> 连接。这里的密码只用于本地示例。<a href="https://docs.docker.com/compose/how-tos/networking/">Docker Compose 网络</a></p>
+<pre><code>DATABASE_URL=postgresql://app_user:change-this-local-password@127.0.0.1:5432/app_db
 </code></pre>
-<p>端口绑定到 <code>127.0.0.1</code> 后，数据库只接受来自本机的连接。</p>
-<hr />
-<h2>三、构建生产 Docker 镜像</h2>
-<p>假设 <code>npm run build</code> 输出 <code>dist</code>，入口为 <code>dist/server.js</code>：</p>
+<h2>构建并验证生产镜像</h2>
+<p>在项目根目录写入 <code>Dockerfile</code>。构建阶段安装全部依赖并编译 TypeScript，运行阶段只复制编译产物并安装生产依赖。最终镜像仍然包含可以分析的 JavaScript，密码、令牌和私钥应通过部署环境传入。</p>
 <pre><code>FROM node:22-alpine AS build
 WORKDIR /app
 COPY package*.json ./
@@ -1171,7 +1102,7 @@ USER node
 EXPOSE 3000
 CMD ["node", "dist/server.js"]
 </code></pre>
-<p>创建 <code>.dockerignore</code>：</p>
+<p>同时创建 <code>.dockerignore</code>，把本地依赖、Git 数据和环境变量文件排除在构建上下文外。如果项目用 Prisma 或原生模块，按实际依赖补充生成客户端或编译模块的步骤。</p>
 <pre><code>node_modules
 dist
 .git
@@ -1180,70 +1111,32 @@ dist
 npm-debug.log*
 compose*.yml
 </code></pre>
-<p>本地验证构建与运行：</p>
-<pre><code>docker build -t YOUR_DOCKERHUB_USER/backend-api:1.0.0 .
-docker run --rm -p 3000:3000 YOUR_DOCKERHUB_USER/backend-api:1.0.0
+<p>下面以 x86-64 的 VPS 为例。把 <code>YOUR_DOCKERHUB_USER</code> 换成自己的 Docker Hub 用户名。Apple Silicon Mac 上也按服务器架构指定 <code>--platform</code>，<code>--load</code> 会把单架构镜像放进本地镜像库，可以直接用 <code>docker run</code> 验证。<a href="https://docs.docker.com/reference/cli/docker/buildx/build/">Docker Buildx</a></p>
+<pre><code>docker buildx build --platform linux/amd64 --load \
+  -t YOUR_DOCKERHUB_USER/backend-api:1.0.0 .
 </code></pre>
-<blockquote>
-<p>如果项目使用 Prisma 或原生模块，构建镜像时可能还要补充生成或编译步骤，具体取决于项目依赖。</p>
-</blockquote>
-<hr />
-<h2>四、Docker Hub 如何选择</h2>
-<p>Docker Hub 的镜像地址格式是 <code>docker.io/&lt;用户名&gt;/&lt;镜像名&gt;:&lt;标签&gt;</code>，例如 <code>docker.io/alice/backend-api:1.0.0</code>。它的使用门槛不高，也很常见。业务 API 一般放在私有仓库中。</p>
-<p>各容器仓库选型对比：</p>
-<table>
-<thead>
-<tr>
-<th>仓库</th>
-<th>适用场景</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><strong>Docker Hub</strong></td>
-<td>配置简单、使用广泛；业务镜像建议设为私有</td>
-</tr>
-<tr>
-<td><strong>GHCR</strong></td>
-<td>项目和 CI 都在 GitHub 时比较顺手</td>
-</tr>
-<tr>
-<td><strong>GitLab Container Registry</strong></td>
-<td>项目使用 GitLab CI 时省去额外集成</td>
-</tr>
-<tr>
-<td><strong>云厂商仓库</strong></td>
-<td>服务长期部署在同一家云厂商时可优先考虑</td>
-</tr>
-</tbody>
-</table>
-<blockquote>
-<p>私有仓库和拉取额度会变化，以各平台官网当前政策为准。</p>
-</blockquote>
-<hr />
-<h2>五、推送镜像</h2>
-<p>先在 Docker Hub 创建名为 <code>backend-api</code> 的私有仓库，再用 <strong>Personal Access Token</strong> 登录：</p>
-<pre><code>docker login
-docker build -t YOUR_DOCKERHUB_USER/backend-api:1.0.0 .
+<p>把 API 容器接入前面创建的默认网络，并传入容器内使用的数据库地址。这里的主机名是 <code>postgres</code>，由 Compose 网络解析。<code>docker run</code> 也用与构建时相同的 <code>--platform</code>。</p>
+<pre><code>docker run --rm --platform linux/amd64 \
+  --network backend-api-dev_default \
+  -p 127.0.0.1:3000:3000 \
+  -e DATABASE_URL=postgresql://app_user:change-this-local-password@postgres:5432/app_db \
+  YOUR_DOCKERHUB_USER/backend-api:1.0.0
+</code></pre>
+<p>容器在前台运行时，另开终端执行 <code>curl -fsS http://127.0.0.1:3000/health</code>。健康检查应返回 2xx。还可以请求一次会访问数据库的 API，确认实际读写走的是容器网络。验证后用 Ctrl+C 停止前台容器。</p>
+<h2>选仓库并推送版本标签</h2>
+<p>这里用 Docker Hub，可以直接使用 <code>docker.io/&lt;用户名&gt;/&lt;镜像名&gt;:&lt;标签&gt;</code> 这样的地址。业务镜像可以放在私有仓库。如果代码和 CI 已经在 GitHub 或 GitLab，也可以考虑它们各自的容器仓库。服务长期部署在同一家云厂商时，可以对照该厂商的私有仓库和网络接入方式。</p>
+<p>在 Docker Hub 创建私有仓库 <code>backend-api</code>。登录时带上用户名，在密码提示里输入有推送权限的 Personal Access Token，随后推送刚验证过的镜像。<a href="https://docs.docker.com/reference/cli/docker/login/">Docker 登录文档</a></p>
+<pre><code>docker login --username YOUR_DOCKERHUB_USER
 docker push YOUR_DOCKERHUB_USER/backend-api:1.0.0
+docker buildx imagetools inspect \
+  YOUR_DOCKERHUB_USER/backend-api:1.0.0
 </code></pre>
-<p>如果需要，也可以附加 <code>latest</code> 标签：</p>
-<pre><code>docker tag YOUR_DOCKERHUB_USER/backend-api:1.0.0 YOUR_DOCKERHUB_USER/backend-api:latest
+<p>推送完成后，确认标签为 <code>1.0.0</code>，镜像平台与 VPS 一致。如果平时需要用 <code>latest</code> 拉取最近的构建，可以另外推送这个标签。部署文件仍应固定到具体版本，更新时换新标签，回滚时也知道该拉哪一个。</p>
+<pre><code>docker tag YOUR_DOCKERHUB_USER/backend-api:1.0.0 \
+  YOUR_DOCKERHUB_USER/backend-api:latest
 docker push YOUR_DOCKERHUB_USER/backend-api:latest
 </code></pre>
-<p>发布前检查这几项：</p>
-<ul>
-<li>API 能连接本地 PostgreSQL，关键测试已经通过</li>
-<li>已提供 <code>GET /health</code> 健康检查端点</li>
-<li>镜像中没有密码、令牌等机密</li>
-<li>本次发布使用了新的版本标签</li>
-</ul>
-<blockquote>
-<p>生产 Compose 应固定使用 <code>1.0.0</code> 之类的明确版本，便于回滚。</p>
-</blockquote>
-<hr />
-<h2>总结</h2>
-<p>到这里，本地环境和 PostgreSQL 已经可以运行，生产镜像也推送到了 Docker Hub。下一篇转到 Ubuntu VPS：拉取镜像、配置 Nginx，再申请并自动续期 HTTPS 证书。</p>
+<p>带版本标签的镜像推送成功后，就可以在服务器上部署。<a href="/posts/c8b3f21e/">单台 VPS 部署 API（下）运行 Compose 服务并配置 HTTPS</a></p>
 ]]></content>
         <author>
             <name>D&amp;J</name>
@@ -1821,222 +1714,24 @@ COINGECKO_API_PLAN = "demo"
         <published>2026-04-09T05:22:38.000Z</published>
     </entry>
     <entry>
-        <title type="html"><![CDATA[升降桌故障排查记]]></title>
+        <title type="html"><![CDATA[升降桌歪了，我把它修好了]]></title>
         <id>https://dejinlu.cn/posts/fbb9923f/</id>
         <link href="https://dejinlu.cn/posts/fbb9923f/"/>
         <updated>2026-03-02T09:04:17.000Z</updated>
-        <summary type="html"><![CDATA[乐歌升降桌突然显示 RST / E07 / E08，升降时一边桌脚不动，另一边只能单向动作。客服建议年后再处理，我决定先自己动手排查。从重置、交叉插线，到单独测试电机、手动找平，最后通过重新初始化让桌子恢复正常。把这次排查过程记录下来，也给遇到类似问题的人一个参考。]]></summary>
-        <content type="html"><![CDATA[<h1>升降桌故障排查记：和 E07 / E08 的一场小拉扯</h1>
-<p>有些家用设备的小故障，最磨人。</p>
-<p>它不至于让人立刻崩溃，但会持续打断你的节奏。尤其是你准备工作的时候，桌子突然一边高一边低，控制面板还反复跳出 <strong>RST、E07、E08</strong> 这些报码。</p>
-<p>这次出问题的，是家里的乐歌升降桌。</p>
-<p>原本只是一次普通的升降操作。我像往常一样按下上升键，结果桌子没有正常升起来：一边桌脚还有动作，另一边完全没反应。更麻烦的是，反复重试之后，桌面已经明显不平。</p>
-<p>那一刻的感受很真实。不是“这下完了”的大惊失色，而是一种很具体的无奈：桌子没法正常用，售后不一定马上能处理，而你还得继续工作。</p>
-<p>所以我决定先自己排一轮。</p>
-<p>这篇文章不是维修教程，更不是鼓励大家随便拆设备。它只是一次真实的排查记录：我是怎么从错误代码、客服建议、交叉插线，一步步判断到问题可能出在左右桌脚不同步，并最终通过手动找平和系统重置把桌子恢复正常的。</p>
-<hr />
-<h2>一、故障现象：一边能动，一边“罢工”</h2>
-<p>那天晚上，我按下升降桌的上升按钮后，很快发现状态不对。</p>
-<p>具体表现大概是这样：</p>
-<ul>
-<li>左边桌脚还有反应，但<strong>只能往下，不能上升</strong></li>
-<li>右边桌脚无论上升还是下降都<strong>完全没反应</strong></li>
-<li>控制面板反复显示 <strong>RST、E07、E08</strong></li>
-<li>多次尝试后，桌面出现明显的左右高度差</li>
-</ul>
-<p><img src="/images/20260302/8F340FEF-8A30-40F0-A4AC-6D303CF863A6.jpg" alt="联系客服反馈问题" /></p>
-<p><em>图 1：控制面板显示 RST / E07 / E08 等报码</em></p>
-<p>我又试了几次，结论基本一致：</p>
-<blockquote>
-<p><strong>这不是简单的卡顿，而是桌子已经进入了异常保护状态。</strong></p>
-</blockquote>
-<p>因为每次操作时，始终只有一边桌脚在动，另一边完全静止。整张桌子看起来就像一张“瘸腿桌”，别说继续升降了，光看着就让人难受。</p>
-<hr />
-<h2>二、先找客服：按标准流程排一遍</h2>
-<p>遇到这种问题，第一反应当然还是联系客服。</p>
-<p>我联系了乐歌京东自营店。对方给出的思路比较标准，也符合这类升降桌常见的排查逻辑：先重置，再交叉插线，看错误代码是否变化。</p>
-<h3>1. 先做系统重置</h3>
-<p>客服先让我把桌子尽量降到最低，然后：</p>
-<blockquote>
-<p><strong>长按下降键约 7 秒，执行系统重置。</strong></p>
-</blockquote>
-<p>这是升降桌常见的初始化方式。很多时候，报码并不一定意味着零件损坏，也可能只是系统检测到位置异常后，需要重新校准。</p>
-<p>可惜，对我这台桌子来说，这一步没有解决问题。</p>
-<h3>2. 再交叉插线</h3>
-<p>接下来，客服让我拆开桌腿挡板，把控制盒上的 <strong>M1 和 M2 电机线互换</strong>，再观察报码变化。</p>
-<p><img src="/images/20260302/8BA33403-D04C-4DA5-98AC-E9D9CFDFBB9B.jpg" alt="客服建议拆开检查" /></p>
-<p><em>图 2：客服建议交叉插线排查问题位置</em></p>
-<p>我照着做完之后，面板上的报码确实变了：从 <strong>E07</strong> 变成了 <strong>E08</strong>。</p>
-<p><img src="/images/20260302/C8D25386-26A8-422C-A7B9-B575CBFF5852.jpg" alt="错误代码变化反馈" /></p>
-<p><em>图 3：交叉插线后，报码从 E07 变成 E08</em></p>
-<p>客服根据这个变化，初步判断可能是控制盒问题，需要反馈技术部门，再安排后续处理。问题是，当时已经临近假期，对方给出的答复大意是：</p>
-<blockquote>
-<p>年后再安排。</p>
-</blockquote>
-<p>说实话，听到这里，我看着眼前那张高低不平的桌子，第一反应不是失望，而是有点不甘心。</p>
-<p>都已经拆到这一步了，索性继续往下查。</p>
-<hr />
-<h2>三、换个思路：不要只盯着报码</h2>
-<p>很多时候，真正有用的线索，不在错误代码本身，而在设备到底表现出了什么异常。</p>
-<p>这次也是一样。</p>
-<h3>1. 先理解报码，但不迷信报码</h3>
-<p>我先查了 E07 / E08 的相关说明，想弄清楚它们大概对应什么问题。</p>
-<p>网上能查到的说法并不完全一致，但结合乐歌和同类升降桌常见的故障逻辑，大致可以归纳到两个方向：</p>
-<ul>
-<li>一类和<strong>左右桌脚高度不一致</strong>有关</li>
-<li>一类和<strong>电机连接、通信、同步异常</strong>有关</li>
-</ul>
-<p>这至少说明一件事：</p>
-<blockquote>
-<p><strong>问题未必是硬件彻底坏了，也可能是双侧不同步之后触发了保护机制。</strong></p>
-</blockquote>
-<p>这个判断后来证明挺关键。</p>
-<h3>2. 先确认电机有没有坏</h3>
-<p>既然客服已经让我拆开挡板，那不如继续往前一步，先把“是不是电机坏了”这件事弄清楚。</p>
-<p>我的操作过程不复杂：</p>
-<ol>
-<li>拧开桌腿挡板螺丝</li>
-<li>断开两侧电机连接线</li>
-<li>分别测试每个电机是否能正常上下动作</li>
-</ol>
-<p>测试结果出来的时候，我心里其实松了一口气：</p>
-<blockquote>
-<p><strong>两个电机都能正常上下运动。</strong></p>
-</blockquote>
-<p>这意味着，问题大概率不在“电机彻底损坏”这一层。</p>
-<p>至少可以先排除掉最麻烦、也最容易让人头疼的情况。</p>
-<h3>3. 真正的问题，可能是“两边已经不平了”</h3>
-<p>接下来再回头看整个故障过程，很多细节就串起来了。</p>
-<p>在出问题之前，桌子的状态其实已经变成了：</p>
-<ul>
-<li>只有一边桌脚在动</li>
-<li>另一边没有正常响应</li>
-<li>两边高度差被一点点拉大</li>
-</ul>
-<p>一旦意识到这一点，思路就清楚了。</p>
-<p>如果升降桌系统会持续检测左右桌脚的同步状态，那么当两边高度差大到一定程度时，系统为了保护结构而锁定，反而很合理。</p>
-<p>也就是说，真正的问题也许不是“它坏了”，而是：</p>
-<blockquote>
-<p><strong>它觉得现在这样继续动下去不安全。</strong></p>
-</blockquote>
-<p>想到这里，我决定不再先盯着报码，而是先处理最直观的问题：</p>
-<p><strong>把两边桌脚重新找平。</strong></p>
-<hr />
-<h2>四、解决过程：先扶正，再重置</h2>
-<p>接下来的处理方法，反而没什么神秘感。</p>
-<p>既然问题可能出在两边高度已经失衡，那就先让它们在物理上回到同一个基准。</p>
-<p>我的做法是：</p>
-<ol>
-<li>先断电，确认桌面没有负载、线缆没有被夹住；不要在桌子带电或承重时拆接电机线</li>
-<li>参考本机型说明书，在不拆解传动结构的前提下，让仍可响应的一侧把两边高度尽量调到接近的最低位置</li>
-<li>确认左右桌脚高度接近后，再把两个电机重新接回控制盒</li>
-<li>恢复供电后，按本机型说明书的步骤执行初始化；我这台机器是长按下降键约 7 秒</li>
-</ol>
-<p>不同型号的重置按键和报码含义可能不同，因此这里的步骤只能作为排查记录，不应替代官方说明书或售后指导。</p>
-<p>做到这里时，我心里已经有一点底了。</p>
-<p>因为至少从机械状态来看，桌子已经不像之前那样一高一低。换句话说，<strong>“看起来不对”的部分，已经先被纠正了一次。</strong></p>
-<p>然后，我重新执行最开始那套重置操作。</p>
-<p>这一次，结果立刻不一样了：</p>
-<ul>
-<li>面板上的错误代码消失了</li>
-<li>显示重新变回正常的高度数字</li>
-<li>再测试升降时，左右两边恢复了同步运动</li>
-</ul>
-<p><img src="/images/20260302/379220D3-EF81-44D3-AFD3-1A9DA10B1F23.jpg" alt="问题解决后反馈客服" /></p>
-<p><em>图 4：问题解决后，回头告知客服</em></p>
-<p>那一刻还挺有成就感。</p>
-<p>不是那种“我会修机器了”的成就感，而是你顺着现象一点点摸过去，最后真的把问题捋顺了。前面那种说不上来的烦躁，也一下子散掉了。</p>
-<hr />
-<h2>五、这次排查真正有用的是什么</h2>
-<p>现在回头看，这次能顺利解决，不是因为我多懂升降桌，而是因为排查顺序还算对。</p>
-<p>我把整个过程总结成一张表：</p>
-<table>
-<thead>
-<tr>
-<th>排查步骤</th>
-<th>关键操作</th>
-<th>目的</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>1. 记录报码</td>
-<td>观察 RST / E07 / E08 的变化</td>
-<td>缩小问题范围</td>
-</tr>
-<tr>
-<td>2. 联系客服</td>
-<td>按官方流程先重置，再交叉插线</td>
-<td>建立基础排查路径</td>
-</tr>
-<tr>
-<td>3. 测试电机</td>
-<td>单独测试两侧电机是否能动作</td>
-<td>排除电机本体故障</td>
-</tr>
-<tr>
-<td>4. 手动找平</td>
-<td>让两边桌脚回到同一高度</td>
-<td>恢复物理基准</td>
-</tr>
-<tr>
-<td>5. 系统重置</td>
-<td>长按下降键重新初始化</td>
-<td>让系统重新校准</td>
-</tr>
-</tbody>
-</table>
-<p>真正起作用的，不是某一个“神奇步骤”，而是没有一上来就认定它一定坏了，而是把问题拆开来看：</p>
-<ul>
-<li>是系统没校准？</li>
-<li>是连接异常？</li>
-<li>是左右不同步？</li>
-<li>还是零件真的损坏？</li>
-</ul>
-<p>当这些问题一个个被排掉之后，答案自然就浮出来了。</p>
-<hr />
-<h2>六、这次小故障给我的几个提醒</h2>
-<h3>1. 报码吓人，但不等于彻底损坏</h3>
-<p>这是我这次最大的感受。</p>
-<p>控制面板报码看起来很吓人，但它很多时候只是系统在告诉你：</p>
-<blockquote>
-<p><strong>现在的状态不正常，我先停下来。</strong></p>
-</blockquote>
-<p>停下来未必是坏了，也可能是在避免继续运行带来更大的结构风险。</p>
-<h3>2. 现象往往比错误代码更重要</h3>
-<p>如果只盯着 E07 / E08 这两个码，我未必能那么快想到“高度差”这个方向。</p>
-<p>但“始终只有一边桌脚在动”这个现象，几乎已经把答案摆在了面前。</p>
-<p>所以很多时候，先观察设备“到底怎么不对”，比先背报码更有用。</p>
-<h3>3. 客服不一定直接解决问题，但能提供起点</h3>
-<p>这次虽然最后是我自己处理好的，但客服给的建议其实很关键。</p>
-<p>至少他们先帮我把流程拉了出来：</p>
-<ul>
-<li>先重置</li>
-<li>再交叉插线</li>
-<li>再看报码变化</li>
-</ul>
-<p>这些步骤本身，就已经帮我少走了不少弯路。</p>
-<h3>4. 低风险的问题，可以先自己排一排</h3>
-<p>当然，这不是鼓励所有人都去拆机器。</p>
-<p>但像这类问题，如果你能确认安全，做一些基础排查通常风险不高：</p>
-<ul>
-<li>做一次系统 reset</li>
-<li>检查插线是否松动</li>
-<li>观察两边是否明显不平</li>
-<li>在安全前提下做简单找平</li>
-</ul>
-<p>很多时候，这比直接等售后更快，也更容易让你弄清楚问题到底出在哪。</p>
-<p>如果涉及电源、承重结构、明显异响、烧焦味，或者你不确定自己在做什么，那就别硬来，直接等官方售后处理。</p>
-<hr />
-<h2>七、写在最后</h2>
-<p>这次升降桌的小故障，最后没有变成一次“换控制盒”或者“换电机”的麻烦事。</p>
-<p>它更像是一个很生活化的小插曲：一个原本以为要拖很久的问题，在你愿意静下来观察、拆解、排查之后，慢慢露出了没那么复杂的本来面目。</p>
-<p>我一直觉得，生活里很多看上去很“专业”的问题，真正可怕的不是它本身，而是你在一开始就把它想得太大、太难、太不可碰。</p>
-<p>可一旦你愿意动手去摸一摸，很多事情就会从“完全不会”变成“原来也能搞明白一点”。</p>
-<p>这次也是一样。</p>
-<p>如果你刚好也遇到了类似情况，希望这篇记录能给你一点参考。</p>
-<p>它未必适用于所有型号，也谈不上是什么标准维修教程。但至少对于“<strong>面板报码 + 一边桌脚不动 + 重置暂时无效</strong>”这种场景，也许能帮你少一点慌张，少走一点弯路。</p>
-<hr />
+        <summary type="html"><![CDATA[那天晚上，家里的乐歌升降桌只有一边能动，桌面越试越歪。客服说要等年后，我就试着把两边桌脚调平，再重置了一次。]]></summary>
+        <content type="html"><![CDATA[<p>那天晚上，我正准备工作，像往常一样按了下家里那张乐歌升降桌的上升键。桌子没升起来。再试了几下，发现右边桌脚怎么按都没反应，左边只会往下走。我本来只想调个高度，这下桌面一边高一边低，面板上还先后出现了 RST、E07 和 E08。</p>
+<h2>客服说要等年后</h2>
+<p>我找了乐歌京东自营店的客服。对方让我把桌子降到最低，再按住下降键大约 7 秒。我照着试了，桌子还是歪着。</p>
+<p><img src="/images/20260302/8F340FEF-8A30-40F0-A4AC-6D303CF863A6.jpg" alt="我把显示 RST 的面板拍给客服，客服让我试着长按下降键" /></p>
+<p>客服又让我拧开桌腿挡板，把控制盒上的 M1 和 M2 电机线对调，看看面板上的报码会不会变。</p>
+<p><img src="/images/20260302/8BA33403-D04C-4DA5-98AC-E9D9CFDFBB9B.jpg" alt="客服建议对调 M1 和 M2 电机线" /></p>
+<p>客服起初怀疑是控制盒出了问题。我把换线后 E07 变成 E08 的情况发过去，对方又怀疑是电机的问题，说要等年后再查配件。我看了看那张歪着的桌子，又问了一句“那么久吗”。</p>
+<p><img src="/images/20260302/C8D25386-26A8-422C-A7B9-B575CBFF5852.jpg" alt="我把报码变化发给客服，对方说配件要等年后再查" /></p>
+<h2>把桌面调平再试一次</h2>
+<p>挡板都拆了，我索性把两个电机分开试了试。两个单独接上都能升降，我松了口气。网上对 E07 和 E08 的解释不太一致，倒是眼前的桌面歪得很明显。我猜两条桌腿的高度差太大，可能触发了保护，想先把桌面调平再试一次。</p>
+<p>我清空桌面，检查线缆有没有被夹住，照着这台桌子的说明书，用还能动的那条桌腿把两边的高度调到尽量接近。每次拆接电机线前我都先断电。等两侧电机线都接回控制盒，我重新通电，又按住下降键大约 7 秒。</p>
+<p>这回面板上显示的是高度数字。我试着升降，两边桌脚总算一起动了。后来我回到京东的聊天窗口，给客服发了句“我修好了”，问能不能把配件退掉。</p>
+<p><img src="/images/20260302/379220D3-EF81-44D3-AFD3-1A9DA10B1F23.jpg" alt="2 月 28 日，我告诉客服桌子修好了，客服回复会尝试拦截快递" /></p>
 <p><em>本文记录于 2026 年 3 月</em></p>
 ]]></content>
         <author>
@@ -2046,283 +1741,65 @@ COINGECKO_API_PLAN = "demo"
         <published>2026-03-02T09:04:17.000Z</published>
     </entry>
     <entry>
-        <title type="html"><![CDATA[深入理解 Jetpack Compose `key()` 方法]]></title>
+        <title type="html"><![CDATA[Jetpack Compose 用 key 保住列表重排后的展开状态]]></title>
         <id>https://dejinlu.cn/posts/ec0aeab/</id>
         <link href="https://dejinlu.cn/posts/ec0aeab/"/>
         <updated>2026-02-28T01:38:24.000Z</updated>
-        <summary type="html"><![CDATA[深入理解 Jetpack Compose 的 key()：它如何为组合内容提供稳定身份，避免动态列表重排时 remember 状态错位，并与 LazyColumn 的 key、remember(key) 区分开来。]]></summary>
-        <content type="html"><![CDATA[<h1>深入理解 Jetpack Compose <code>key()</code> 方法</h1>
-<p>在 Jetpack Compose 里，<code>key()</code> 是一个很重要、但又很容易被轻视的 API。</p>
-<p>很多人只记得一句话：</p>
-<blockquote>
-<p>列表里最好加 key</p>
-</blockquote>
-<p>但如果继续追问，往往就说不清了：</p>
-<ul>
-<li><code>key()</code> 到底解决了什么问题？</li>
-<li>不加会发生什么？</li>
-<li>它和重组有什么关系？</li>
-<li>它到底算不算性能优化？</li>
-<li>它和 <code>LazyColumn</code> 的 <code>key</code>、<code>remember(key)</code> 又有什么区别？</li>
-</ul>
-<p>这篇文章想把这件事讲透。核心结论先放前面：</p>
-<blockquote>
-<p><strong><code>key()</code> 的本质，不是“加速渲染”，而是给一段组合内容一个稳定身份。</strong></p>
-</blockquote>
-<p>当列表发生插入、删除、重排时，这个身份能帮助 Compose 把“当前这段 UI”正确对应到“之前那段 UI”，从而避免状态错位，并减少不必要的重建。</p>
-<hr />
-<h2>一、Compose 默认如何判断“这是不是同一个节点”？</h2>
-<p>Compose 在重组时，需要判断一段 Composable 内容和上一次相比是不是“同一个东西”。</p>
-<p>默认情况下，Compose 会结合<strong>调用位置</strong>来识别组合中的实例。</p>
-<p>你可以先把它粗略理解成：</p>
-<pre><code>identity ≈ 调用位置 + 执行顺序
-</code></pre>
-<p>这也是为什么下面这种代码在“静态顺序”下通常没问题：</p>
-<pre><code>for (item in list) {
-    Text(item.name)
+        <summary type="html"><![CDATA[用股票列表说明展开状态为什么会错位，以及 key、LazyColumn 的项目键和 remember 的键各管什么。]]></summary>
+        <content type="html"><![CDATA[<p>在股票列表里展开 A，再把 B 排到 A 前面。用普通 <code>for</code> 循环渲染时，原来属于 A 的展开状态可能跑到 B 身上。给每一行加上 <code>key(stock.code)</code>，Compose 就能在重排后认出原来的 A，并保留它在组合中的状态。</p>
+<h2>让展开状态错位一次</h2>
+<p>下面用两条数据演示。把 <code>StockListDemo(useKeys = false)</code> 放进一个 Compose 页面，先展开 A，再点「反转顺序」。B 移到第一行，价格跟着显示出来，A 移到第二行后却折叠了。将参数改成 <code>true</code>，重新打开页面做同一组操作。A 移到第二行后仍然展开。示例使用 Material 3 的 <code>Button</code>、<code>TextButton</code> 和 <code>Text</code>。</p>
+<pre><code>private data class Stock(val code: String, val price: Int)
+
+@Composable
+private fun StockRow(stock: Stock) {
+    var expanded by remember { mutableStateOf(false) }
+
+    Column {
+        TextButton(onClick = { expanded = !expanded }) {
+            Text(stock.code)
+        }
+        if (expanded) Text("价格 ${stock.price}")
+    }
+}
+
+@Composable
+fun StockListDemo(useKeys: Boolean) {
+    var reversed by remember { mutableStateOf(false) }
+    val stocks = listOf(Stock("A", 10), Stock("B", 20))
+    val rows = if (reversed) stocks.reversed() else stocks
+
+    Column {
+        Button(onClick = { reversed = !reversed }) {
+            Text("反转顺序")
+        }
+        for (stock in rows) {
+            if (useKeys) {
+                key(stock.code) { StockRow(stock) }
+            } else {
+                StockRow(stock)
+            }
+        }
+    }
 }
 </code></pre>
-<p>但一旦 <code>list</code> 的顺序发生变化，Compose 就未必还能知道：</p>
-<blockquote>
-<p>“现在第 0 个位置这个 <code>Text</code>，是不是之前那个 item 对应的 <code>Text</code>？”</p>
-</blockquote>
-<p>这时，就需要额外的信息来告诉 Compose：“它是谁”，而不只是“它现在排第几个”。</p>
-<hr />
-<h2>二、不加 <code>key()</code>，动态列表最容易出现什么问题？</h2>
-<p>看一段常见代码：</p>
-<pre><code>for (stock in stocks) {
-    StockRow(stock)
-}
-</code></pre>
-<p>如果 <code>stocks</code> 只是内容刷新、顺序不变，通常问题不大。<br />
-但如果它会发生这些变化：</p>
-<ul>
-<li>按价格重新排序</li>
-<li>插入新项</li>
-<li>删除旧项</li>
-<li>拖拽重排</li>
-</ul>
-<p>那么 Compose 可能会按“位置”去理解这些 item，而不是按“业务身份”去理解它们。</p>
-<p>这类情况下，常见现象包括：</p>
-<ul>
-<li><code>remember</code> 的状态跟着位置走，而不是跟着 item 走</li>
-<li>动画中断或绑定到错误对象</li>
-<li>某些副作用被取消后重新启动</li>
-<li>原本可以复用的内容没有被正确复用</li>
-</ul>
-<p>所以，问题的根源不是“列表变了”，而是：</p>
-<blockquote>
-<p><strong>Compose 缺少一个稳定标识，无法确认“重排前后的这个节点其实是同一个 item”。</strong></p>
-</blockquote>
-<hr />
-<h2>三、<code>key()</code> 到底做了什么？</h2>
-<p><code>key()</code> 的作用，就是为一段组合内容显式提供身份标识。</p>
-<pre><code>for (stock in stocks) {
-    key(stock.code) {
+<h2>调用位置和顺序决定默认身份</h2>
+<p>Compose 用调用位置识别组合中的实例。循环里的 <code>StockRow(stock)</code> 写在同一处，实际会执行多次，Compose 默认还要看它是第几次执行。第一次组合时，这两份实例的顺序是 A、B。重排后第一份实例收到 B，第二份收到 A，各行内部的 <code>remember</code> 仍对应原来的组合位置，所以 B 接到了第一行已经为 <code>true</code> 的 <code>expanded</code>。<a href="https://developer.android.com/develop/ui/compose/lifecycle#add-extra-information-to-help-smart-recompositions">Compose 可组合项的生命周期</a></p>
+<p>用了 <code>key(stock.code)</code>，匹配时会参考每行的股票代码。A 在列表中的位置变了，组合中的身份却沿用原来的 A。只要这项仍留在组合中，里面的 <code>remember</code> 就能跟着它移动。这个机制同样适用于插入和删除导致的顺序变化。例如在 A 前面插入一只新股票，新行会得到自己的状态。</p>
+<p>稳定键也能避免一部分副作用重启。如果某一行正在加载对应股票的详情，重排后保留这一行的身份，就能避免单因位置变化造成的取消和重开。数据变化仍可能引发重组，<code>LaunchedEffect</code> 自己的键变化也会让它重启。被移出组合的项目依然会丢掉普通 <code>remember</code> 的状态。<a href="https://developer.android.com/develop/ui/compose/side-effects">Compose 副作用文档</a></p>
+<h2>LazyColumn 和 remember 里的键各管什么</h2>
+<p>如果用 <code>LazyColumn</code> 或 <code>LazyRow</code> 渲染同一批股票，用 <code>items</code> 的 <code>key</code> 参数。这样列表能识别各项，包括插入或删除发生在当前可见项之前、需要维持滚动位置的情况。Android 上的 lazy item 键应能放进 <code>Bundle</code>，例如这里的 <code>String</code>，这样列表才能按键恢复由 <code>rememberSaveable</code> 保存的项目状态。<a href="https://developer.android.com/develop/ui/compose/lists#item-keys">Lazy list 的 item key</a></p>
+<pre><code>LazyColumn {
+    items(items = stocks, key = { it.code }) { stock -&gt;
         StockRow(stock)
     }
 }
 </code></pre>
-<p>加上以后，Compose 在识别这段内容时，不再只依赖位置，还会参考你提供的 key。</p>
-<p>可以把它理解成：</p>
-<pre><code>identity ≈ 调用位置 + 你提供的 key
-</code></pre>
-<p>这不是官方 API 文档里的逐字公式，而是对工作方式的简化理解。更准确地说，<code>key()</code> 会改变 Compose 为这段内容建立身份映射的方式，让它在重排时更容易找到“同一个实例”。</p>
-<hr />
-<h2>四、<code>key()</code> 解决的核心问题</h2>
-<h3>1. 避免 <code>remember</code> 状态错位</h3>
-<p>这是最常见、也最值得重视的场景。</p>
-<pre><code>for (stock in stocks) {
-    var expanded by remember { mutableStateOf(false) }
-    StockRow(
-        stock = stock,
-        expanded = expanded,
-        onExpandClick = { expanded = !expanded }
-    )
-}
-</code></pre>
-<p>如果列表重排，而你没有提供稳定 key，这个 <code>expanded</code> 很可能会跟着“位置”走。结果就是：</p>
-<ul>
-<li>A 的展开状态跑到 B 身上</li>
-<li>原本展开的项突然变成别的项展开</li>
-</ul>
-<p>而加上 <code>key(stock.code)</code> 之后，这段状态就更有机会稳定地跟着对应的业务对象走。</p>
-<p>正确写法：</p>
-<pre><code>for (stock in stocks) {
-    key(stock.code) {
-        var expanded by remember { mutableStateOf(false) }
-        StockRow(
-            stock = stock,
-            expanded = expanded,
-            onExpandClick = { expanded = !expanded }
-        )
-    }
-}
-</code></pre>
-<hr />
-<h3>2. 让重排更像“移动”，而不是“换人”</h3>
-<p>很多人会说：</p>
-<ul>
-<li>没有 key，Compose 会销毁并重建节点</li>
-<li>有 key，Compose 只会移动节点</li>
-</ul>
-<p>这个方向是对的，但说得太绝对。</p>
-<p>更准确的说法是：</p>
-<blockquote>
-<p><strong>提供稳定 key 后，Compose 在集合变化时更容易把旧实例和新位置正确匹配起来，因此可以更稳定地复用已有组合、状态和相关节点。</strong></p>
-</blockquote>
-<p>也就是说，<code>key()</code> 的价值不是保证“绝对不重建”，而是让 Compose 在插入、删除、重排时拥有更准确的身份信息，从而减少因为误判身份带来的无谓重建。</p>
-<hr />
-<h3>3. 让列表性能更稳定</h3>
-<p>这里也需要一个很重要的措辞修正。</p>
-<p><code>key()</code> 不是那种“加了以后所有界面都更快”的万能优化。<br />
-它更像是一个<strong>结构正确性 + 复用稳定性</strong>工具。</p>
-<p>所以更准确的说法是：</p>
-<blockquote>
-<p><strong><code>key()</code> 优化的不是绘制速度本身，而是列表变化时的匹配和复用质量。</strong></p>
-</blockquote>
-<p>特别是在这些场景里更明显：</p>
-<ul>
-<li>动态排序列表</li>
-<li>插入 / 删除频繁的列表</li>
-<li>带动画的列表项</li>
-<li>列表项内部有 <code>remember</code></li>
-<li>依赖副作用或异步加载的列表项</li>
-</ul>
-<hr />
-<h2>五、<code>key()</code> 和 <code>LazyColumn</code> 里的 <code>key</code> 有什么区别？</h2>
-<p>这是最容易混淆的地方之一。</p>
-<h3>普通组合里的 <code>key()</code></h3>
-<pre><code>for (item in list) {
-    key(item.id) {
-        ItemRow(item)
-    }
-}
-</code></pre>
-<p>这是一个组合作用域里的 API。它直接影响这段内容在 Composition 中的身份识别。</p>
-<h3><code>LazyColumn</code> 里的 <code>key</code></h3>
-<pre><code>LazyColumn {
-    items(
-        items = list,
-        key = { it.id }
-    ) { item -&gt;
-        ItemRow(item)
-    }
-}
-</code></pre>
-<p>这是 lazy list 提供的 item key。</p>
-<p>两者机制相关，但作用层级不同：</p>
-<table>
-<thead>
-<tr>
-<th>API</th>
-<th>主要作用</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>key()</code></td>
-<td>给一段组合内容指定身份</td>
-</tr>
-<tr>
-<td><code>items(key = …)</code></td>
-<td>给 lazy item 指定稳定身份，帮助列表在数据变化时正确复用和保留状态</td>
-</tr>
-</tbody>
-</table>
-<p>所以你可以把它们理解为：</p>
-<blockquote>
-<p><strong>本质思想一致，使用位置不同。</strong></p>
-</blockquote>
-<p>如果你在 <code>LazyColumn</code> 里展示列表，优先使用 <code>items(..., key = { ... })</code>。<br />
-如果你是在普通 <code>for</code> 循环、条件分支或手写组合结构里管理身份，则使用 <code>key()</code>。</p>
-<hr />
-<h2>六、它和 <code>remember(key)</code> 完全不是一回事</h2>
-<p>很多人会把这两个写法混在一起：</p>
-<pre><code>key(item.id) { ... }
-
-remember(item.id) { ... }
-</code></pre>
-<p>它们解决的是两个完全不同的问题。</p>
-<h3><code>key()</code></h3>
-<p>改变的是<strong>这段组合内容的身份</strong></p>
-<h3><code>remember(key)</code></h3>
-<p>改变的是<strong>remember 保存的值什么时候失效并重新计算</strong></p>
-<p>所以：</p>
-<ul>
-<li><code>key()</code> 关心的是“这是谁”</li>
-<li><code>remember(key)</code> 关心的是“这个值要不要重新算”</li>
-</ul>
-<p>一个偏结构身份，一个偏值缓存。不要互相替代。</p>
-<hr />
-<h2>七、什么时候应该优先考虑使用 <code>key()</code>？</h2>
-<p>下面这些场景，建议你认真检查是否需要 key：</p>
-<h3>1. 列表会重排</h3>
-<p>例如：</p>
-<ul>
-<li>按价格排序</li>
-<li>按时间倒序</li>
-<li>拖拽排序</li>
-<li>服务端返回顺序变化</li>
-</ul>
-<p>这是 key 最典型的使用场景。</p>
-<h3>2. 列表项内部有 <code>remember</code></h3>
-<p>只要 item 内部有局部状态，就要特别警惕“状态跟位置走”的问题。</p>
-<h3>3. 列表项包含动画或副作用</h3>
-<p>对于带图片加载、网络请求、动画、计时器的 item，这会更明显。</p>
-<h3>4. 使用 <code>LazyColumn</code>、<code>LazyRow</code>、Pager 一类动态容器</h3>
-<p>尤其是数据不是固定顺序时，更应该提供稳定 key。</p>
-<hr />
-<h2>八、什么时候没必要滥用？</h2>
-<p>不是所有地方都需要 <code>key()</code>。</p>
-<p>下面这些情况通常不用太紧张：</p>
-<ul>
-<li>静态 UI</li>
-<li>元素顺序固定不变</li>
-<li>没有局部状态</li>
-<li>没有插入、删除、重排</li>
-<li>只是简单渲染一次文本或图片</li>
-</ul>
-<p>如果结构稳定，Compose 基于调用位置的默认识别通常已经足够。</p>
-<hr />
-<h2>九、写 <code>key()</code> 时最容易踩的坑</h2>
-<h3>key 要稳定且在同级范围内唯一</h3>
-<p>不要用每次都变的值，比如随机数、当前时间戳，或没有稳定业务语义的 <code>hashCode()</code>。key 变化会让 Compose 把内容当作全新节点，复用也就无从谈起。</p>
-<p>同一组兄弟节点之间也不能重复。最常见、最安全的选择是数据库主键、服务端返回的唯一 id，或业务上不会变化的 code / UUID。</p>
-<hr />
-<h2>十、一句话总结</h2>
-<blockquote>
-<p><strong><code>key()</code> 的本质，是告诉 Compose：这段内容是谁，而不是它现在排在第几个。</strong></p>
-</blockquote>
-<p>它真正带来的价值不是“神奇提速”，而是：</p>
-<ul>
-<li>防止状态错位</li>
-<li>提高列表重排时的复用准确性</li>
-<li>减少因身份误判带来的额外重建</li>
-<li>让动画、副作用、remember 状态更稳定</li>
-</ul>
-<p>如果你在做这些界面：</p>
-<ul>
-<li>股票 / Trading 列表</li>
-<li>可折叠列表</li>
-<li>动态排序列表</li>
-<li>拖拽重排列表</li>
-<li>带动画的 <code>LazyColumn</code></li>
-<li>内部有 <code>remember</code> 状态的 item</li>
-</ul>
-<p>那么 <code>key</code> 往往不是“锦上添花”，而是保证结构正确性的基础设施。</p>
-<hr />
-<h2>结尾</h2>
-<p>理解 <code>key()</code> 的最好方式，不是把它当成“性能开关”，而是把它当成 Compose 身份系统的一部分。</p>
-<p>当你开始从“位置”切换到“身份”去思考列表和重组时，你对 Compose 的理解就会更深入一层。</p>
-<p>因为在声明式 UI 里，真正重要的问题从来不只是：</p>
-<blockquote>
-<p>要画什么</p>
-</blockquote>
-<p>而是：</p>
-<blockquote>
-<p><strong>当数据变化时，谁还是原来的那个谁。</strong></p>
-</blockquote>
+<p>如果把行内的状态改成 <code>remember(stock.code) { mutableStateOf(false) }</code>，当同一个位置上的股票从 A 换成 B，<code>expanded</code> 会按新代码重新初始化。这样可以避免误把 A 的展开状态给 B，但 A 到了新位置时也会重新初始化。要让展开状态随 A 移过去，仍要用 <code>key(stock.code)</code> 或 lazy item 的键标识整行。带键的 <code>remember</code> 则适合在一行身份确定后，根据某个输入变化重算行内的缓存。<a href="https://developer.android.com/develop/ui/compose/state#retrigger-remember">remember 的键</a></p>
+<h2>怎样选键</h2>
+<p>动态排序、拖拽、频繁插入删除，以及内部有展开状态、动画或副作用的列表，优先检查每个项目是否有稳定键。静态内容或顺序固定的组合，默认的调用位置通常已经够用。</p>
+<p>键在同一个调用位置的同组项目里必须唯一，而且项目移动或更新时应该保持不变。用数据库主键、服务端 ID 或稳定的业务编号。示例里的代码只有在列表内唯一时才适合作为键。如果包含不同交易所的同名代码，可以用交易所和代码组成能稳定区分它们的键。位置索引会随重排变化，随机数和时间戳也无法把新一次组合和旧项目对应起来。</p>
+<p>验证时可以回到开头的两条数据。展开 A 后，无论把 B 移到 A 前面，还是往最前面插入一行，只要 A 仍在组合中且键保持稳定，展开的就该一直是 A。</p>
 ]]></content>
         <author>
             <name>D&amp;J</name>
@@ -2331,192 +1808,54 @@ remember(item.id) { ... }
         <published>2026-02-28T01:38:24.000Z</published>
     </entry>
     <entry>
-        <title type="html"><![CDATA[Jetpack Compose 性能优化：用 `graphicsLayer` 延后状态读取]]></title>
+        <title type="html"><![CDATA[Jetpack Compose 用 graphicsLayer 延后读取状态]]></title>
         <id>https://dejinlu.cn/posts/4ae1fc92/</id>
         <link href="https://dejinlu.cn/posts/4ae1fc92/"/>
         <updated>2026-02-27T09:04:17.000Z</updated>
-        <summary type="html"><![CDATA[理解 Compose 的 Composition、Layout、Draw 三个阶段，学会在动画场景中使用 graphicsLayer 延迟状态读取，减少不必要的重组与布局开销。]]></summary>
-        <content type="html"><![CDATA[<h1>Jetpack Compose 性能优化：为什么 <code>graphicsLayer</code> 值得你重点掌握</h1>
-<p>在 Jetpack Compose 里，同一个视觉效果往往有不止一种写法。</p>
-<p>比如，想让一个组件半透明，你可以这样写：</p>
-<pre><code>Modifier.alpha(0.5f)
-</code></pre>
-<p>也可以这样写：</p>
-<pre><code>Modifier.graphicsLayer { alpha = 0.5f }
-</code></pre>
-<p>从界面效果来看，它们几乎一样。<br />
-但在<strong>动画</strong>、<strong>滚动联动</strong>、<strong>高频状态变化</strong>这类场景里，两者背后的性能路径并不完全相同。</p>
-<p>真正的关键不是“哪个 API 更高级”，而是：</p>
-<blockquote>
-<p><strong>你在哪个阶段读取状态。</strong></p>
-</blockquote>
-<p>如果状态读取发生在 Composition 阶段，就可能触发更多重组工作。<br />
-如果状态读取被延后到 Draw 阶段，Compose 就有机会跳过 Composition 和 Layout，只做更轻量的绘制更新。</p>
-<hr />
-<h2>Compose UI 的三大阶段</h2>
-<p>理解这件事，先要知道 Compose 的渲染流程主要分为三个阶段：</p>
-<h3>1. Composition</h3>
-<p>决定“<strong>要显示什么</strong>”。<br />
-也就是执行 Composable，构建或更新 UI 树。</p>
-<h3>2. Layout</h3>
-<p>决定“<strong>显示在哪里、多大</strong>”。<br />
-也就是测量和摆放组件。</p>
-<h3>3. Draw</h3>
-<p>决定“<strong>最终画成什么样</strong>”。<br />
-包括透明度、缩放、旋转、裁剪等绘制相关操作。</p>
-<p>如果一个变化只影响 Draw 阶段，通常会比影响 Layout 阶段更高效，因为整体需要做的工作更少。</p>
-<hr />
-<h2>真正的性能差异，来自“状态读取时机”</h2>
-<p>很多文章会把这件事简单总结成：</p>
-<ul>
-<li><code>.alpha()</code> 会触发重组</li>
-<li><code>.graphicsLayer {}</code> 不会触发重组</li>
-</ul>
-<p>这个说法<strong>不够准确</strong>。</p>
-<p>更准确的说法是：</p>
-<blockquote>
-<p><strong>是否发生重组，取决于状态是在 Composition、Layout 还是 Draw 阶段被读取。</strong></p>
-</blockquote>
-<p><code>graphicsLayer</code> 的优势并不只是“它能做透明度和缩放”，而是它提供了一个很适合承载<strong>绘制阶段状态读取</strong>的入口。</p>
-<p>也就是说，在适合的场景下，你可以把频繁变化的状态放到更靠后的阶段去处理，从而减少不必要的 Composition 和 Layout 开销。</p>
-<hr />
-<h2>为什么 <code>graphicsLayer</code> 常常更适合动画</h2>
-<p><code>Modifier.graphicsLayer</code> 主要影响的是绘制阶段，不会改变组件的测量尺寸和摆放位置。</p>
-<p>这意味着下面这些变化，通常更适合放进 <code>graphicsLayer</code>：</p>
-<ul>
-<li><code>alpha</code></li>
-<li><code>scaleX / scaleY</code></li>
-<li><code>translationX / translationY</code></li>
-<li><code>rotationZ</code></li>
-</ul>
-<p>对于高频更新的 UI，这通常更有利，比如：</p>
-<ul>
-<li>滚动时的视差效果</li>
-<li>列表项渐隐渐现</li>
-<li>卡片缩放</li>
-<li>图标呼吸动画</li>
-<li>拖拽过程中的位移或旋转</li>
-</ul>
-<p>因为这些效果本质上更多是在改变“怎么画”，而不是“怎么排版”。</p>
-<hr />
-<h2><code>graphicsLayer</code> 还有一层意义：图形层隔离</h2>
-<p><code>graphicsLayer</code> 不只是一个 modifier，它还会带来图形层的隔离效果。</p>
-<p>你可以把它理解成：</p>
-<ul>
-<li>组件内容先被组织成一个独立绘制层</li>
-<li>后续对这个层做透明度、缩放、旋转等操作</li>
-<li>不必每次都重新“重画里面的内容”</li>
-</ul>
-<p>这也是它特别适合动画场景的原因之一。</p>
-<p>不过要注意，<strong>有 layer 不代表一定更快</strong>。</p>
-<p>如果只是静态 UI，或者变化频率很低，没必要为了“性能优化”而到处套 <code>graphicsLayer</code>。真正值得优化的，是那些：</p>
-<ul>
-<li>高频变化</li>
-<li>容易掉帧的动画</li>
-<li>滚动联动效果</li>
-<li>明显存在性能瓶颈的界面</li>
-</ul>
-<hr />
-<h2>一个更准确的对比方式</h2>
-<table>
-<thead>
-<tr>
-<th>对比项</th>
-<th>普通值传递写法</th>
-<th><code>graphicsLayer { ... }</code> / lambda-based 写法</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>状态读取位置</td>
-<td>常见于 Composition 阶段</td>
-<td>可延后到 Draw 阶段</td>
-</tr>
-<tr>
-<td>是否一定触发重组</td>
-<td>不一定，但更容易发生</td>
-<td>不一定完全没有，但更容易跳过 Composition</td>
-</tr>
-<tr>
-<td>是否影响布局</td>
-<td>取决于具体 modifier</td>
-<td><code>graphicsLayer</code> 本身只影响绘制</td>
-</tr>
-<tr>
-<td>适合场景</td>
-<td>静态 UI、低频变化</td>
-<td>动画、滚动联动、高频视觉变化</td>
-</tr>
-</tbody>
-</table>
-<p>这里最重要的是一句话：</p>
-<blockquote>
-<p><strong>不是 <code>graphicsLayer</code> 天生“无敌”，而是它更适合处理那些只需要改变视觉表现、不需要重新布局的更新。</strong></p>
-</blockquote>
-<hr />
-<h2>实战示例：把动画状态留到绘制阶段处理</h2>
-<p>下面这个例子非常适合这个思路：</p>
-<pre><code>val animatedScale = animateFloatAsState(targetValue = 1.2f)
-
-Box(
-    Modifier
-        .size(100.dp)
-        .background(Color.Magenta)
-        .graphicsLayer {
-            // 在 graphicsLayer 的 lambda 内读取 State，读取才有机会留在 Draw 阶段。
-            scaleX = animatedScale.value
-            scaleY = animatedScale.value
-            alpha = 0.9f
+        <summary type="html"><![CDATA[用同一个缩放动画对照两种写法，看看读取状态的位置如何影响重组和图层更新。]]></summary>
+        <content type="html"><![CDATA[<p>一个卡片从原尺寸放大到 1.2 倍，可以用 <code>Modifier.scale(scale)</code>，也可以在 <code>graphicsLayer { }</code> 里设置 <code>scaleX</code> 和 <code>scaleY</code>。动画的外观可以一样。只要把每帧变化的缩放值留到图层的 lambda 里读，Compose 就可以只更新这个图层的属性，省掉这次读取原本会带来的重组工作。<a href="https://developer.android.com/develop/ui/compose/graphics/draw/modifiers">Graphics modifiers</a></p>
+<h2>对照同一个缩放动画</h2>
+<p>把下面的 <code>ScaleDemo</code> 放进一个 Compose 页面，分别传 <code>false</code> 和 <code>true</code> 运行。点击按钮时，目标尺寸在 <code>1f</code> 和 <code>1.2f</code> 之间切换，两种写法都会让方块平滑缩放。代码用到 Compose 的 <code>animateFloatAsState</code>、<code>graphicsLayer</code> 和 Material 3 的 <code>Button</code>。</p>
+<pre><code>@Composable
+fun ScaleDemo(readInLayer: Boolean) {
+    var expanded by remember { mutableStateOf(false) }
+    val animatedScale = animateFloatAsState(
+        targetValue = if (expanded) 1.2f else 1f,
+        label = "scale",
+    )
+    val transform = if (readInLayer) {
+        Modifier.graphicsLayer {
+            val scale = animatedScale.value
+            scaleX = scale
+            scaleY = scale
         }
-)
+    } else {
+        Modifier.scale(animatedScale.value)
+    }
+
+    Column(verticalArrangement = Arrangement.spacedBy(24.dp)) {
+        Button(onClick = { expanded = !expanded }) {
+            Text("切换大小")
+        }
+        Box(
+            Modifier
+                .size(100.dp)
+                .then(transform)
+                .background(Color.Magenta)
+        )
+    }
+}
 </code></pre>
-<p>注意不要在外层先写成 <code>val scale by animateFloatAsState(...)</code> 再把 <code>scale</code> 传入 lambda。那次读取已经发生在 Composition 阶段，无法获得这里讨论的“延后读取”收益。</p>
-<p>这种写法的好处是，<code>scaleX</code> 和 <code>scaleY</code> 这类纯视觉变化，更适合放在 <code>graphicsLayer</code> 中处理。因为它们不需要改变组件本身的测量结果和摆放位置。</p>
-<p>如果你的动画只是让组件“看起来变大”，而不是让布局系统认为“它真的变大了”，这种方式通常更划算。</p>
-<hr />
-<h2>什么时候优先考虑 <code>graphicsLayer</code></h2>
-<p>你可以优先在下面这些场景考虑它：</p>
-<h3>1. 高频动画</h3>
-<p>例如透明度、缩放、旋转、位移持续变化。<br />
-这类变化通常只影响视觉呈现，不需要反复参与布局。</p>
-<h3>2. 滚动驱动效果</h3>
-<p>比如顶部标题渐隐、列表项视差、卡片缩放。<br />
-这类状态更新非常频繁，更适合尽量延后到 Draw 阶段处理。</p>
-<h3>3. 不想因为视觉变化触发布局连锁反应</h3>
-<p>如果变化不会影响组件大小和位置，就尽量别让它进入 Layout。</p>
-<hr />
-<h2>什么时候不要滥用</h2>
-<p><code>graphicsLayer</code> 不是“看到动画就全上”的银弹。</p>
-<p>下面这些情况要谨慎：</p>
-<h3>1. 变化本身会影响布局</h3>
-<p>如果你需要的不是“看起来变大”，而是“真的占更多空间”，那就不能只靠 Draw 阶段处理。</p>
-<h3>2. 页面本身没有性能问题</h3>
-<p>优化应该服务于实际瓶颈。<br />
-如果页面没有掉帧、没有频繁重组、没有滚动抖动，过度使用 <code>graphicsLayer</code> 反而会增加理解成本。</p>
-<h3>3. 为了“听起来高级”而替换所有 modifier</h3>
-<p>性能优化不是 API 崇拜。<br />
-重点是识别哪些状态变化只是视觉层面的，哪些真的会影响布局和结构。</p>
-<hr />
-<h2>一句话总结</h2>
-<p><code>graphicsLayer</code> 的核心价值，不是“它比 <code>.alpha()</code> 更酷”，而是：</p>
-<blockquote>
-<p><strong>它很适合承载那些只影响绘制结果的高频状态变化，让 Compose 有机会跳过更重的 Composition 和 Layout。</strong></p>
-</blockquote>
-<p>所以，当你在做这些效果时：</p>
-<ul>
-<li>渐隐渐现</li>
-<li>缩放</li>
-<li>旋转</li>
-<li>平移</li>
-<li>滚动联动动画</li>
-</ul>
-<p>优先想一件事：</p>
-<p><strong>这次变化，是不是其实只需要改 Draw，而不必让整个 UI 重新参与组合和布局？</strong></p>
-<p>如果答案是“对”，那 <code>graphicsLayer</code> 往往就是非常值得尝试的方案。</p>
-<hr />
-<h2>结尾：先确认状态读取在哪一层</h2>
-<p>写 Compose 性能优化时，最容易踩的坑是把结论说得太绝对。<code>graphicsLayer</code> 适合绘制属性的高频变化，但它不是自动提速开关：只有把 <code>State</code> 的读取放在 lambda 内，才能让 Compose 有机会把这次更新限制在更靠后的阶段。</p>
-<p>遇到卡顿时，先用 Layout Inspector、Compose Tracing 或宏基准测试确认瓶颈，再决定是否调整状态读取位置。优化应由测量结果驱动，而不是由某个 modifier 的名气驱动。</p>
+<p>传入 <code>false</code> 时，执行 <code>Modifier.scale(animatedScale.value)</code> 要先求出参数值，所以动画状态在组合阶段就被读取了。传入 <code>true</code> 时，组合阶段把 lambda 交给 <code>graphicsLayer</code>，<code>animatedScale.value</code> 要等 lambda 执行时才会读取。点击按钮改动的 <code>expanded</code> 仍然在组合阶段使用，决定新的动画目标。这里延后的是动画开始后每一帧的数值读取。</p>
+<p>同样的区别也适用于透明度。固定的 <code>Modifier.alpha(0.5f)</code> 没有持续变化的状态要读。如果透明度本身在动画里变化，才需要比较 <code>Modifier.alpha(animatedAlpha.value)</code> 和 <code>graphicsLayer { alpha = animatedAlpha.value }</code>。</p>
+<h2>Compose 从哪一阶段开始更新</h2>
+<p>Compose 先执行可组合项来确定界面内容（Composition），再测量和摆放元素（Layout），最后把内容画出来（Draw）。它会记录各阶段读过哪些状态。状态变动后，Compose 从需要重新工作的阶段或作用域开始处理。比如，文字内容变了可能要重组，布局大小变了要重新测量，仅绘制颜色变了则可能只需重画。<a href="https://developer.android.com/develop/ui/compose/phases#state-reads">Compose 的阶段与状态读取</a></p>
+<p>对这个缩放动画而言，<code>graphicsLayer</code> 的 lambda 读到的是图层属性。动画状态在这里改变，会让 Compose 更新图层属性。已有的绘制指令可以复用，方块的测量结果和摆放位置也保持原样。同一份动画状态如果还在其他地方被读取，例如显示实时缩放倍率的 <code>Text</code>，对应的读取位置仍会按自己的阶段更新。<a href="https://developer.android.com/reference/kotlin/androidx/compose/ui/graphics/package-summary#graphicsLayer(androidx.compose.ui.Modifier,kotlin.Function1)">graphicsLayer API</a></p>
+<p><code>by</code> 也可以用。写 <code>val scale by animateFloatAsState(...)</code> 之后，访问 <code>scale</code> 才会读取状态。把 <code>scale</code> 作为普通参数传出去，读取发生在求值参数的位置。只在 <code>graphicsLayer { }</code> 内访问它，读取就留在 lambda 里。<a href="https://kotlinlang.org/docs/delegated-properties.html">Kotlin 委托属性</a></p>
+<h2>什么时候适合延后读取</h2>
+<p>滚动时渐隐的标题、视差背景、缩放的卡片和拖拽中的视觉位移，都适合检查状态是否能留到图层里读。方块放大后仍然占用布局里原来的 <code>100.dp</code>，甚至可能画到布局边界外。如果设计要求它变大时把旁边的内容推开，就要让尺寸变化参与测量和布局。</p>
+<p>图层也有成本。它能隔离一段绘制指令，方便对整段内容应用变换。有些效果还会引入离屏缓冲，实际开销取决于内容和合成方式。静态透明度可以直接用 <code>alpha</code>，高频动画则先看状态读在哪、变动影响哪一阶段，再决定是否引入图层。<a href="https://developer.android.com/develop/ui/compose/graphics/draw/modifiers#graphicslayer">Graphics modifiers 的图层与合成说明</a></p>
+<p>对照上面的两种写法时，先用 Layout Inspector 查看按钮点击后方块在动画期间的重组情况。观察实际页面的帧耗时，可以用 Compose Tracing 或 Macrobenchmark 在相同设备和条件下比较。这个示例用来说明状态读取的位置，具体收益以界面上的测量结果为准。<a href="https://developer.android.com/develop/ui/compose/performance/tooling">Compose 性能工具</a></p>
 ]]></content>
         <author>
             <name>D&amp;J</name>
@@ -2525,154 +1864,68 @@ Box(
         <published>2026-02-27T09:04:17.000Z</published>
     </entry>
     <entry>
-        <title type="html"><![CDATA[remember VS rememberSaveable]]></title>
+        <title type="html"><![CDATA[Jetpack Compose 切回 Tab 后缩放比例重置的原因与修复]]></title>
         <id>https://dejinlu.cn/posts/f68195/</id>
         <link href="https://dejinlu.cn/posts/f68195/"/>
         <updated>2023-12-04T03:14:00.000Z</updated>
-        <summary type="html"><![CDATA[Jetpack Compose 中 remember 与 rememberSaveable 的差异：前者只在组合内保持状态，后者可跨进程/Activity 重建恢复。结合 Tab 切换导致 scale 被重置的案例说明原理与选型。]]></summary>
-        <content type="html"><![CDATA[<h2>引言</h2>
-<p>在 Jetpack Compose 中，<code>remember {}</code> 和 <code>rememberSaveable {}</code> 都能把值保留在组合期间，但它们解决的问题不同：前者把值留在当前 Composition 中；后者会把可保存的值交给 <code>SaveableStateRegistry</code>，以便在 Activity 或进程重建后恢复。选错保存边界，状态就可能在意料之外被重置。本文结合一次实际问题和文档/实验，说明两者的区别与使用场景。</p>
-<h2>一、问题现象</h2>
-<p>页面中有两个主要部分：<strong>Dashboard</strong>（根据滚动做缩放动画）和 <strong>Asset List</strong>（可滚动列表）。用 <code>remember {}</code> 保存 scale 状态时：</p>
-<ul>
-<li><strong>快速切换 Tab</strong>：表现正常，scale 保持。</li>
-<li><strong>在其他 Tab 停留一段时间再切回</strong>：scale 被重置，Dashboard 突然放大。</li>
-</ul>
-<p><img src="/images/20231204/remember.gif" alt="Recording" title="remember" /></p>
-<p>改为 <code>rememberSaveable {}</code> 后，无论如何切换 Tab，返回时 Dashboard 都能保持之前的 scale，符合预期。</p>
-<h3>相关代码片段</h3>
-<pre><code>// 使用 rememberSaveable 保持 scale，避免离开屏幕后再进入时被重置
-var scale by rememberSaveable {
+        <summary type="html"><![CDATA[用日志定位仪表盘缩放比例重置的原因，并说明 Tab 容器怎样配合 rememberSaveable 恢复状态。]]></summary>
+        <content type="html"><![CDATA[<p>在 Jetpack Compose 页面里滚动资产列表，顶部的仪表盘会缩小。在另一个 Tab 停留一会儿再切回来，仪表盘却突然变大，缩放比例 <code>scale</code> 回到了初始值 <code>1.0f</code>。改用 <code>rememberSaveable</code> 后，我在原页面重复切换，仪表盘恢复了离开前的缩放比例。</p>
+<h2>现象与环境</h2>
+<p>页面上方是仪表盘（Dashboard），下方是用 <code>LazyColumn</code> 实现的资产列表（Asset List）。滚动列表时，页面通过嵌套滚动更新 <code>scale</code>，仪表盘再通过 <code>Modifier.scale(scale)</code> 应用这个值。只要 <code>scale</code> 回到 <code>1.0f</code>，此前缩小的仪表盘就会恢复到原尺寸。</p>
+<p>复现时要先让仪表盘缩小，再切到其他 Tab 等一会儿。直接来回点 Tab 有时看不出异常，尤其是仪表盘还处在默认大小时，即使状态重新初始化，前后看起来也一样。</p>
+<p><img src="/images/20231204/remember.gif" alt="切回 Tab 时，原本缩小的仪表盘突然放大" /></p>
+<h2>修复方法</h2>
+<p>在声明 <code>scale</code> 的页面可组合函数里，把 <code>remember</code> 换成 <code>rememberSaveable</code>。初始化值仍用 <code>1.0f</code>，滚动时照常更新这一个值。</p>
+<pre><code>var scale by rememberSaveable {
     mutableFloatStateOf(1.0f)
 }
-val nestedScrollConnection = remember { ... }
-Box(modifier = modifier.nestedScroll(nestedScrollConnection)) {
-    DashboardView(
-        modifier = Modifier
-            .fillMaxWidth()
-            .scale(scale)
-            .graphicsLayer { translationY = toolbarHeightRange.last * (scale - 1.0f) },
-        onEvent = onEvent
-    )
-    LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .graphicsLayer { translationY = toolbarState.height + toolbarState.offset }
-            .background(MaterialTheme.colorScheme.background)
-            .shadow(elevation = 3.dp, shape = RoundedCornerShape(topEnd = 20.dp, topStart = 20.dp))
-            .pointerInput(Unit) {
-                detectTapGestures(onPress = { scope.coroutineContext.cancelChildren() })
-            },
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-        state = listState
-    ) {
-        items(uiState.tokens, key = { it.token.id }) {
-            TokenItemView(extraToken = it, onEvent = onEvent)
-        }
+</code></pre>
+<p>这次改动在原页面里就能生效。对其他 Tab 实现，先确认容器会保存离开页面的状态。自定义容器如果只组合当前 Tab，可以在容器这一层创建 <code>SaveableStateHolder</code>，用 <code>SaveableStateProvider</code> 包住每个页面的内容，并传入固定且唯一的 Tab ID。页面退出组合时，容器按 ID 留下这份可保存状态，等相同 ID 的页面回来时再恢复。<a href="https://developer.android.com/reference/kotlin/androidx/compose/runtime/saveable/SaveableStateHolder">SaveableStateHolder 文档</a></p>
+<pre><code>@Composable
+fun TabHost(
+    selectedTabId: String,
+    content: @Composable (String) -&gt; Unit,
+) {
+    val stateHolder = rememberSaveableStateHolder()
+    stateHolder.SaveableStateProvider(key = selectedTabId) {
+        content(selectedTabId)
     }
 }
 </code></pre>
-<h2>二、原理解析</h2>
-<h3>2.1 可组合项的生命周期</h3>
-<p>根据官方文档 <a href="https://developer.android.com/jetpack/compose/lifecycle">Lifecycle of composables</a>，可组合项的生命周期可分为三阶段：</p>
-<ul>
-<li><strong>进入组合（Enter Composition）</strong></li>
-<li><strong>重组（Recomposition）</strong></li>
-<li><strong>退出组合（Exit Composition）</strong></li>
-</ul>
-<p>离开当前页面（如切换 Tab）时，该页面的可组合项会<strong>退出组合</strong>；再次进入时则会<strong>重新进入组合</strong>，相当于新一轮生命周期。</p>
-<h3>2.2 remember {}</h3>
-<p>对 <code>remember {}</code> 的文档说明大致如下：</p>
-<blockquote>
-<p>Remember the value produced by calculation. calculation will only be evaluated during the composition. Recomposition will always return the value produced by composition.<br />
-即：值在<strong>进入组合时</strong>由 block 计算得到，<strong>重组时</strong>直接返回该值，不会重新计算。</p>
-</blockquote>
-<p>因此：</p>
-<ul>
-<li><strong>初次进入组合</strong>：执行 block，计算并保存值。</li>
-<li><strong>重组</strong>：直接返回已保存的值，不执行 block。</li>
-<li><strong>退出组合后再次进入</strong>：视为新的组合，block <strong>会再次执行</strong>，状态会被重新初始化。</li>
-</ul>
-<p>这就是「在其他 Tab 停留一段时间再切回」时 scale 被重置的原因：页面先退出组合，再进入时 <code>remember { mutableFloatStateOf(1.0f) }</code> 重新执行，scale 又变回 1.0。若切换很快，组合尚未被回收，就不会触发重新计算，看起来就「正常」。</p>
-<h3>2.3 rememberSaveable {}</h3>
-<p>官方对 <a href="https://developer.android.com/reference/kotlin/androidx/compose/runtime/saveable/package-summary#rememberSaveable(kotlin.Array,androidx.compose.runtime.saveable.Saver,kotlin.String,kotlin.Function0)">rememberSaveable</a> 的说明：</p>
-<blockquote>
-<p>与 <code>remember {}</code> 类似，但存储的值会在 <strong>Activity 或进程重建后</strong> 仍然保留，基于 Android 的 <code>SavedInstanceState</code> 机制。</p>
-</blockquote>
-<p>要点：</p>
-<ul>
-<li>
-<p>默认使用 <code>autoSaver()</code> 将值写入 Bundle；也可自定义 <code>Saver</code>。</p>
-</li>
-<li>
-<p>仅支持可放入 Bundle 的类型（如 Int、String、Float 等）。</p>
-</li>
-<li>
-<p>若保存的是自定义类型（如 data class），必须提供 <code>Saver</code> 实现，否则会报错：</p>
-<pre><code>java.lang.IllegalArgumentException: MutableState containing ... cannot be saved using the current SaveableStateRegistry.
-The default implementation only supports types which can be stored inside the Bundle.
-</code></pre>
-</li>
-</ul>
-<p><code>rememberSaveable</code> 不是“只要离开页面再回来就一定能恢复”的开关。它能否在导航或 Tab 切换后找回值，取决于承载它的 <code>SaveableStateRegistry</code> 是否仍被保留，例如 Navigation Compose 的 back stack 或显式使用 <code>SaveableStateHolder</code> 的场景。</p>
-<p>如果切换 Tab 时直接把页面从 Composition 移除，且没有保留对应的 saveable state，<code>rememberSaveable</code> 同样可能重新初始化；如果状态本来就应跨多个页面长期存在，则更适合放到 ViewModel（必要时结合 <code>SavedStateHandle</code>）中。</p>
-<p>因此，本文案例的准确结论是：当 Tab 容器保留了页面对应的 saveable state 时，<code>rememberSaveable</code> 可以恢复 <code>scale</code>；它不能替代对状态作用域的设计。</p>
-<h2>三、验证实验</h2>
-<p>用简单日志验证「退出组合后再进入会重新计算」：</p>
+<p>这里的 <code>content</code> 是现有的 Tab 页面，<code>rememberSaveableStateHolder</code> 和 <code>rememberSaveable</code> 均来自 <code>androidx.compose.runtime.saveable</code>。如果 Tab 由 Navigation Compose 管理，页面出栈时能否找回此前的状态，要看导航配置是否保存并恢复相应的返回栈状态。<a href="https://developer.android.com/guide/navigation/backstack#save_state_when_popping_up">Navigation 返回栈的保存与恢复</a></p>
+<h2>定位依据</h2>
+<h3>两条日志确认了退出组合与重新初始化</h3>
+<p>我在 <code>scale</code> 的初始化代码和同一个可组合函数里的 <code>DisposableEffect</code> 各加了一条日志。<code>DisposableEffect</code> 的键固定为 <code>null</code>，所以在这里看到 <code>onDispose</code>，就知道对应的效应已经随调用位置退出组合。<a href="https://developer.android.com/develop/ui/compose/side-effects#disposableeffect">DisposableEffect 文档</a></p>
 <pre><code>var scale by remember {
     println("=== re-calculate")
     mutableFloatStateOf(1.0f)
 }
+
 DisposableEffect(key1 = null) {
     onDispose { println("=== onDispose") }
 }
 </code></pre>
-<p><code>DisposableEffect(key1 = null)</code> 保证只有在<strong>退出组合</strong>时才会执行 <code>onDispose</code>。</p>
+<p>首次打开页面会打印 <code>re-calculate</code>。切到其他 Tab 后，出现 <code>onDispose</code>。回到原 Tab，<code>re-calculate</code> 又打印了一次，说明创建 <code>mutableFloatStateOf(1.0f)</code> 的代码重新执行了。下面是当时日志里的连续三条。</p>
+<pre><code>=== re-calculate
+=== onDispose
+=== re-calculate
+</code></pre>
+<p><img src="/images/20231204/remember_log.jpg" alt="使用 remember 时，日志交替出现 onDispose 和 re-calculate" /></p>
+<h3>remember 里的值为什么会丢</h3>
+<p>这里的 <code>remember</code> 没传键。只要调用位置还在组合里，重组就会沿用同一个状态对象，所以滚动时写入的 <code>scale</code> 能继续使用。页面退出组合时，Compose 会忘掉这个位置记住的状态。等页面重新进入组合，初始化代码会再跑一次，仪表盘读到的是 <code>1.0f</code>。<a href="https://developer.android.com/develop/ui/compose/state#state-in-composables">Compose 状态文档</a></p>
+<p>快速切换时有几次看起来正常，可能是切回时页面还留在组合里。这组日志能确认的是触发重置的那一次确实退出了组合。停留多久只是当时的复现线索，页面何时退出组合取决于 Tab 容器的实现。</p>
+<h3>rememberSaveable 从哪里找回旧值</h3>
+<p><code>rememberSaveable</code> 在重组时也沿用当前的值。它还会向 <code>SaveableStateRegistry</code> 注册一个提供者，需要保存时，注册表便能通过它取到当时的值。页面重新进入组合，<code>rememberSaveable</code> 先用默认按组合位置生成的键查找记录，有记录就交给 <code>Saver</code> 还原。找不到可恢复的值时，才运行初始化代码。改完后，日志里的 <code>onDispose</code> 说明页面照样退出，切回来时恢复了旧值，所以没有再次打印 <code>re-calculate</code>。<a href="https://developer.android.com/reference/kotlin/androidx/compose/runtime/saveable/SaveableStateRegistry">SaveableStateRegistry 文档</a>、<a href="https://github.com/androidx/androidx/blob/androidx-main/compose/runtime/runtime-saveable/src/commonMain/kotlin/androidx/compose/runtime/saveable/RememberSaveable.kt">rememberSaveable 源码</a></p>
+<p>在同一个 Activity 里切 Tab，旧值能否找回，取决于导航或 Tab 容器有没有为这个页面留下可恢复的状态。如果容器把页面移出组合时也丢弃了这份状态，已经换成 <code>rememberSaveable</code> 的 <code>scale</code> 仍会回到 <code>1.0f</code>。Activity 因配置变更重建，或进程被系统回收后恢复任务时，<code>rememberSaveable</code> 可以从 Android 保存的实例状态中取回旧值，前提是系统此前保存了这份状态。本例的浮点状态可以用 Android 上默认的保存方式。自定义对象可以用 <code>Saver</code> 保存足以还原它的字段，保存结果要能放进 <code>Bundle</code>。<a href="https://developer.android.com/develop/ui/compose/state-saving">Compose 状态保存指南</a></p>
+<p>仪表盘的缩放比例只供当前页面使用，保存在页面里就够了。列表滚动位置也类似，可以交给带保存逻辑的 <code>rememberLazyListState</code>，恢复仍依赖容器保留相应状态。多个页面共享的状态可以放在它们共用作用域的 <code>ViewModel</code> 中。如果系统回收进程后也要恢复，再用 <code>SavedStateHandle</code> 保存重建状态所需的少量数据。<a href="https://developer.android.com/develop/ui/compose/state-saving">Compose 状态保存指南</a></p>
+<h2>如何验证</h2>
+<p>用相同的操作对照修改前后。先滚动列表，让 <code>scale</code> 明显小于 <code>1.0f</code>，再切走并停留到日志出现 <code>onDispose</code>。切回来时同时看日志和仪表盘。</p>
 <ul>
-<li><strong>使用 <code>remember {}</code></strong>：第一次进入打印 <code>re-calculate</code>；切到其他 Tab 停留后，先打印 <code>onDispose</code>，再切回来会再次打印 <code>re-calculate</code>，scale 被重置。<br />
-<img src="/images/20231204/remember_log.jpg" alt="Logger" title="remember_log" /></li>
-<li><strong>改用 <code>rememberSaveable {}</code></strong>：只有第一次进入时打印一次 <code>re-calculate</code>，之后切 Tab 再回来也不会再打印，说明一直用的是已保存的值。<br />
-<img src="/images/20231204/remember_log1.jpg" alt="Logger1" title="remember_log1" /></li>
+<li><strong>改之前</strong>，<code>onDispose</code> 之后再次出现 <code>re-calculate</code>，仪表盘恢复到原尺寸。</li>
+<li><strong>改之后</strong>，退出时仍有 <code>onDispose</code>，<code>re-calculate</code> 只在首次进入时出现。切回来时，仪表盘保持离开前的大小。</li>
 </ul>
-<h2>四、延伸：离开屏幕 ≠ 重建</h2>
-<p><a href="https://jetc.dev/slack/2021-04-13-when-do-we-use-remembersaveable.html">Jetpack Compose 相关讨论</a> 里有一句：<strong>"Composable leaving the screen is not recreation"</strong>（可组合项离开屏幕并不等于重建）。</p>
-<p>在 Compose 中，组件离开屏幕与 Activity 重建是两回事：</p>
-<ul>
-<li>组件退出 Composition 后，<code>remember</code> 保存的值会丢失。</li>
-<li><code>rememberSaveable</code> 的值会参与 Android 的状态保存与恢复；Activity 或进程重建后，系统有机会恢复它。</li>
-<li>页面离开后能否在同一进程内恢复 <code>rememberSaveable</code>，还取决于导航/Tab 容器是否保留对应的 <code>SaveableStateRegistry</code>。</li>
-</ul>
-<p>因此，不能把“离开屏幕”直接等同于“必然触发 <code>rememberSaveable</code> 恢复”。如果状态需要跨页面共享或具有业务意义，应提升到 ViewModel 等更合适的作用域。</p>
-<p>常见「离开屏幕」场景包括：</p>
-<ol>
-<li><strong>Navigation 跳转 / Tab 切换</strong>（如本文案例）</li>
-<li><strong>列表滑动</strong>：Item 滑出视口时会退出组合，<code>onDispose</code> 会执行</li>
-</ol>
-<p>例如 LazyColumn 的 Item 配合 <code>DisposableEffect</code> 可以观察到滑出时打印；若需要<strong>跨页面或重新进入页面时恢复列表滚动位置</strong>，应使用基于 <code>rememberSaveable</code> 的 <code>rememberLazyListState</code> 等 API。</p>
-<h2>五、如何选择</h2>
-<table>
-<thead>
-<tr>
-<th>需求</th>
-<th>推荐</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>状态只需在<strong>重组</strong>过程中保持</td>
-<td><code>remember {}</code></td>
-</tr>
-<tr>
-<td>状态需要在 <strong>Activity/进程重建</strong>（如旋转、内存回收）后恢复</td>
-<td><code>rememberSaveable {}</code></td>
-</tr>
-<tr>
-<td>状态需要<strong>跨页面</strong>或更复杂的作用域</td>
-<td>ViewModel 等；若仅在单页内且需应对「离开再进入」，<code>rememberSaveable {}</code> 仍适用</td>
-</tr>
-</tbody>
-</table>
-<p>理解「进入/重组/退出组合」与「SavedInstanceState 重建」的差异后，就能在开发中按场景选用 <code>remember</code> 或 <code>rememberSaveable</code>，避免状态被意外重置。</p>
+<p><img src="/images/20231204/remember_log1.jpg" alt="改用 rememberSaveable 后，切换 Tab 仍打印 onDispose，初始化日志只出现一次" /></p>
+<p>这次对照验证了原页面的 Tab 切换。若还要验证屏幕旋转或进程重建后的表现，需要分别触发对应场景，观察恢复后的 <code>scale</code>。</p>
 ]]></content>
         <author>
             <name>D&amp;J</name>
@@ -2681,154 +1934,94 @@ DisposableEffect(key1 = null) {
         <published>2023-12-04T03:14:00.000Z</published>
     </entry>
     <entry>
-        <title type="html"><![CDATA[iOS 沙盒文件读取失败：不要持久化 Container 完整路径]]></title>
+        <title type="html"><![CDATA[iOS 读取 Documents 文件失败的排查与修复]]></title>
         <id>https://dejinlu.cn/posts/bb96b1c7/</id>
         <link href="https://dejinlu.cn/posts/bb96b1c7/"/>
         <updated>2023-08-13T04:24:44.000Z</updated>
-        <summary type="html"><![CDATA[Kotlin Multiplatform 在 iOS 读取 Documents 文件时报 No such file or directory？根因通常不是文件丢失，而是持久化了会变化的沙盒完整路径。本文说明原因，并给出按相对路径在运行时重新解析的方案。]]></summary>
-        <content type="html"><![CDATA[<h2>一、问题现象</h2>
-<p>在 Kotlin Multiplatform 项目中实现 iOS 平台的文件存储时，出现如下情况：</p>
-<ul>
-<li><strong>现象</strong>：导出 <code>.xcappdata</code> 可以确认文件确实在 Documents 目录下，但用 <code>NSData.dataWithContentsOfFile</code> 读取时始终返回空。</li>
-<li><strong>报错</strong>：<code>No such File or Directory</code>（找不到该文件或目录）。</li>
-</ul>
-<p>当时使用的读取代码如下（为便于排查，增加了 <code>errorPtr</code> 输出错误信息）：</p>
-<pre><code>val errorPtr: ObjCObjectVar&lt;NSError?&gt; = alloc()
-NSData.dataWithContentsOfFile(fullPath, options = 0, error = errorPtr.ptr)?.let { bytes -&gt;
-    val array = ByteArray(bytes.length.toInt())
-    bytes.getBytes(array.refTo(0).getPointer(this), bytes.length)
-    return@withContext array
-}
-println(errorPtr.value?.description.orEmpty())
-return@withContext null
+        <summary type="html"><![CDATA[对照 Kotlin 和 Swift 的文件路径，查明 iOS 文件读取失败的原因，再用当前的 Documents 目录读取。]]></summary>
+        <content type="html"><![CDATA[<p>在一个 Kotlin Multiplatform 项目里，iOS 端用 <code>NSData.dataWithContentsOfFile</code> 读取图片时返回了 <code>null</code>，日志提示 <code>No such File or Directory</code>。从 Xcode 导出的应用容器里却能看到这张图。对照运行时路径后，发现问题出在之前保存的沙盒绝对路径。修复时只存文件名或相对路径，读取前重新取得当前的 <code>Documents</code> 目录。</p>
+<h2>现象与环境</h2>
+<p>文件写在应用沙盒的 <code>Documents</code> 下。导出的 <code>.xcappdata</code> 里能找到对应的 JPG，但把已保存的 <code>fullPath</code> 交给 <code>NSData</code>，文件读不出来。我把错误指针加到原读取代码里，才看到具体报错。</p>
+<pre><code>No such File or Directory
 </code></pre>
-<h2>二、问题定位</h2>
-<h3>2.1 怀疑点：路径可能不对</h3>
-<p>从错误日志看，传入的 <code>fullPath</code> 很可能并不是当前运行时的真实路径，所以即使文件实际存在，<code>NSData.dataWithContentsOfFile</code> 仍然找不到。</p>
-<h3>2.2 对比验证：Application 目录的 UUID 不一致</h3>
-<p>用 Swift 在运行时获取 Documents 目录并列出文件，与 Kotlin 里使用的 <code>fullPath</code> 对比：</p>
-<ul>
-<li><strong>Kotlin 中使用的 fullPath</strong>（可能是之前保存的完整路径）：<pre><code>/var/mobile/Containers/Data/Application/3FC1CCE9-A788-47AB-902A-FA133FAA3D30/Documents/60F570BE-2A16-4EFB-96B3-9203C0A0ABCE.jpg
-</code></pre>
-</li>
-<li><strong>Swift 当前拿到的文件 URL</strong>：<pre><code>file:///private/var/mobile/Containers/Data/Application/C5AC5178-6887-40F4-9EE5-8D56CB830CB3/Documents/60F570BE-2A16-4EFB-96B3-9203C0A0ABCE.jpg
-</code></pre>
-</li>
-</ul>
-<p>可见，<code>Application</code> 后面那一段 UUID 不一致：一个是 <code>3FC1CCE9-...</code>，一个是 <code>C5AC5178-...</code>。</p>
-<p>Swift 侧获取 Documents 的示例代码：</p>
-<pre><code>let fileManager = FileManager.default
-let documentsURL = fileManager.urls(for: .documentDirectory, in: .userDomainMask)[0]
-do {
-    let fileURLs = try fileManager.contentsOfDirectory(at: documentsURL, includingPropertiesForKeys: nil)
-    print(fileURLs)
-} catch {
-    print("Error while enumerating files \(documentsURL.path): \(error.localizedDescription)")
-}
-</code></pre>
-<h3>2.3 根因结论</h3>
-<p>自 <strong>iOS 8.0</strong> 起，应用沙盒里 <code>Application</code> 这一级目录的 <strong>UUID 会随安装/部署方式变化</strong>（例如卸载重装、Xcode 重新安装等）。若把「完整路径」存下来，下次启动或重装后 UUID 变了，旧路径就失效，导致「文件在，但按旧路径读不到」。</p>
-<p>因此：<strong>不能依赖存储的完整路径来读文件，只能依赖「相对位置 + 文件名」并在运行时重新解析。</strong></p>
-<h2>三、解决方案</h2>
-<p>思路统一为：<strong>只存文件名（或相对路径），读的时候先拿到当前 Documents 目录，再拼出完整路径或 URL。</strong> 下面两种写法都符合这一思路。</p>
-<h3>方法一：遍历 Documents，按文件名匹配</h3>
-<p>不依赖完整路径，先取到 Documents 的 URL，再在目录下按文件名找到对应文件：</p>
-<pre><code>// 拿到 Documents 目录的 url
-val url = fileManager.URLForDirectory(
+<h2>修复方法</h2>
+<p>把应用自己管理的文件用文件名或相对于 <code>Documents</code> 的路径记录。例如，位于 <code>Documents</code> 根目录的 JPG，只需要存下文件名。读取时用 Foundation 拿到当前的 <code>Documents</code> URL，再接上这个文件名。</p>
+<p>下面是 Kotlin/Native 里直接拼出文件 URL 的写法，放在原有 <code>withContext</code> 读取块中。原先把 <code>NSData</code> 转成 <code>ByteArray</code> 的部分可以接在最后一行之后。</p>
+<pre><code>val fileManager = NSFileManager.defaultManager
+val documentsUrl = fileManager.URLForDirectory(
     directory = NSDocumentDirectory,
     inDomain = NSUserDomainMask,
     appropriateForURL = null,
     create = false,
-    error = null
-)!!
-// 列出目录下所有文件的 url
-val fileUrls = fileManager.contentsOfDirectoryAtURL(url = url, includingPropertiesForKeys = null, options = 0, error = errorPtr.ptr)
-// 按文件名精确匹配得到目标文件的 URL；不要用 contains，避免误匹配。
-val currentFileUrl = fileUrls
+    error = null,
+) ?: return@withContext null
+
+val fileUrl = documentsUrl.URLByAppendingPathComponent(fileName)
+    ?: return@withContext null
+val data = NSData.dataWithContentsOfURL(fileUrl)
+    ?: return@withContext null
+</code></pre>
+<p>文件如果在 <code>Documents</code> 的子目录里，可以保存相对路径，读取时把各级目录名和文件名依次追加到当前目录的 URL 上。原代码如果继续使用 <code>dataWithContentsOfFile</code>，传入新 URL 的 <code>path</code>，也可以通过 <code>NSSearchPathForDirectoriesInDomains</code> 取得当前目录后再拼路径。</p>
+<p>如果已经有一份目录清单需要显示，可以顺便按 <code>lastPathComponent</code> 精确匹配目标文件。这个例子已知文件名，直接构造 URL 即可。给已保存的旧记录做迁移时，要保留原本的相对目录层级。先确认文件都在 <code>Documents</code> 根目录，才适合统一只取最后一段文件名。</p>
+<pre><code>val files = fileManager.contentsOfDirectoryAtURL(
+    url = documentsUrl,
+    includingPropertiesForKeys = null,
+    options = 0u,
+    error = null,
+)
+val fileUrl = files
     ?.filterIsInstance&lt;NSURL&gt;()
     ?.firstOrNull { it.lastPathComponent == fileName }
-// 用 URL 读取
-currentFileUrl?.let {
-    NSData.dataWithContentsOfURL(currentFileUrl)
-        ?.let { bytes -&gt;
-            val array = ByteArray(bytes.length.toInt())
-            bytes.getBytes(array.refTo(0).getPointer(this), bytes.length)
-            return@withContext array
-        }
+</code></pre>
+<h2>定位依据</h2>
+<h3>打印 NSData 返回的错误</h3>
+<p>下面这段是当时的定位代码，放在原有 <code>withContext</code> 和 <code>memScoped</code> 的作用域内。这里加了空文件判断，只有数组非空时才取第一个元素的指针。</p>
+<pre><code>val errorPtr: ObjCObjectVar&lt;NSError?&gt; = alloc()
+val data = NSData.dataWithContentsOfFile(
+    fullPath,
+    options = 0u,
+    error = errorPtr.ptr,
+)
+if (data == null) {
+    println(errorPtr.value?.description.orEmpty())
+    return@withContext null
+}
+
+val bytes = ByteArray(data.length.toInt())
+if (bytes.isNotEmpty()) {
+    data.getBytes(bytes.refTo(0).getPointer(this), data.length)
+}
+return@withContext bytes
+</code></pre>
+<h3>对照旧路径和当前的 Documents</h3>
+<p>为了确定文件实际在哪，我在 Swift 端用 <code>FileManager</code> 取当前的 <code>Documents</code> URL，列出目录，再和 Kotlin 端传进去的路径比较。</p>
+<pre><code>let fileManager = FileManager.default
+do {
+    let documentsURL = try fileManager.url(
+        for: .documentDirectory,
+        in: .userDomainMask,
+        appropriateFor: nil,
+        create: false
+    )
+    let files = try fileManager.contentsOfDirectory(
+        at: documentsURL,
+        includingPropertiesForKeys: nil
+    )
+    print(files)
+} catch {
+    print(error.localizedDescription)
 }
 </code></pre>
-<h3>方法二（推荐）：直接取 Documents 路径再拼接文件名</h3>
-<p>遍历有额外开销，更稳妥且高效的方式是：<strong>每次读取时用系统 API 取当前 Documents 目录，再拼接文件名</strong>：</p>
-<pre><code>val documentDirectory = NSSearchPathForDirectoriesInDomains(
-    directory = NSDocumentDirectory,
-    domainMask = NSUserDomainMask,
-    expandTilde = true
-).first() as NSString
-val fullPath = documentDirectory.stringByAppendingPathComponent(fileName)
-// 此处 fullPath 一定是当前应用实例的真实路径
-NSData.dataWithContentsOfFile(fullPath, ...)
+<p>Kotlin 端读的是这一条。</p>
+<pre><code>/var/mobile/Containers/Data/Application/3FC1CCE9-A788-47AB-902A-FA133FAA3D30/Documents/60F570BE-2A16-4EFB-96B3-9203C0A0ABCE.jpg
 </code></pre>
-<p>这样得到的 <code>fullPath</code> 始终对应当前运行时的 Documents，不受 UUID 变化影响。</p>
-<h2>四、总结</h2>
-<table>
-<thead>
-<tr>
-<th>要点</th>
-<th>说明</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>不要存完整路径</td>
-<td>iOS 8+ 下 Application 目录 UUID 会变，存完整路径容易失效。</td>
-</tr>
-<tr>
-<td>推荐只存文件名</td>
-<td>使用时通过 API 获取当前 Documents 目录，再拼接文件名。</td>
-</tr>
-<tr>
-<td>优先用系统 API 取目录</td>
-<td>使用 <code>NSSearchPathForDirectoriesInDomains</code> 获取 Documents，比遍历目录更简单、高效。</td>
-</tr>
-</tbody>
-</table>
-<p>按上述方式改造后，<code>NSData.dataWithContentsOfFile</code> 无法读取文件的问题即可解决。</p>
-<h2>附录：UUID 何时会变化</h2>
-<p>不同安装/运行方式下，沙盒中 Application 目录的 UUID 是否变化可参考下表：</p>
-<table>
-<thead>
-<tr>
-<th>安装/运行方式</th>
-<th>UUID 是否变化</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>App 卸载后重新安装</td>
-<td>✅ 变化（iOS 8+ 的安全机制）</td>
-</tr>
-<tr>
-<td>通过 Xcode 重新安装</td>
-<td>✅ 变化（相当于卸载再安装）</td>
-</tr>
-<tr>
-<td>Xcode 直接运行（不卸载）</td>
-<td>❌ 不变（仅 Build &amp; Run 且未删除 App）</td>
-</tr>
-<tr>
-<td>模拟器上运行</td>
-<td>✅ 可能变化（视情况而定）</td>
-</tr>
-<tr>
-<td>TestFlight / App Store 安装</td>
-<td>✅ 变化（安装时生成新 UUID）</td>
-</tr>
-<tr>
-<td>iOS OTA 更新 App</td>
-<td>❌ 不变（更新不改变 UUID）</td>
-</tr>
-</tbody>
-</table>
+<p>Swift 端列出的当前文件 URL 是这一条。</p>
+<pre><code>file:///private/var/mobile/Containers/Data/Application/C5AC5178-6887-40F4-9EE5-8D56CB830CB3/Documents/60F570BE-2A16-4EFB-96B3-9203C0A0ABCE.jpg
+</code></pre>
+<p>两条记录的文件名相同，<code>Application/</code> 后面的 UUID 分别是 <code>3FC1CCE9-…</code> 和 <code>C5AC5178-…</code>。这个差异已经足以解释读取失败。当前容器里有照片，传给 <code>NSData</code> 的旧路径却指向了另一个容器目录。</p>
+<p>应用更新或数据迁移可能改变容器路径。原记录只确认了前后的 UUID 不同，无法据此判断是哪一次安装操作触发了变化。Apple 的更新测试说明也建议保存相对路径，再用系统 API 取得当前容器中的标准目录。<a href="https://developer.apple.com/library/archive/technotes/tn2285/">Apple 技术说明 TN2285</a></p>
+<h2>如何验证</h2>
+<p>在真机上写入一张已知图片，只保存其文件名，重新进入读取流程。打印当前运行时解析出来的 URL，确认它与 <code>FileManager</code> 列出的文件一致，<code>NSData</code> 返回值能正常转换成图片数据。如果需要覆盖历史数据，再用保留旧记录的升级或迁移场景验证一次。成功的依据是同一份文件记录可以从当前沙盒读出原图，容器 UUID 是否变化可以作为观察项。</p>
 ]]></content>
         <author>
             <name>D&amp;J</name>
