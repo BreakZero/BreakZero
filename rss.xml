@@ -5,7 +5,7 @@
         <title>D&amp;JのZONE</title>
         <link>https://dejinlu.cn/</link>
         <description>记录生活随笔与技术实践。</description>
-        <lastBuildDate>Mon, 07 Dec 2026 12:13:17 GMT</lastBuildDate>
+        <lastBuildDate>Tue, 08 Dec 2026 00:28:05 GMT</lastBuildDate>
         <docs>https://validator.w3.org/feed/docs/rss2.html</docs>
         <generator>Astro-Theme-Retypeset with Feed for Node.js</generator>
         <language>zh</language>
@@ -50,21 +50,14 @@
             <author>D&amp;J</author>
         </item>
         <item>
-            <title><![CDATA[Tool Call 不是工具执行：Agent 怎样安全地获得外部观察]]></title>
+            <title><![CDATA[Agent 如何执行工具调用并把结果交回模型]]></title>
             <link>https://dejinlu.cn/posts/40258d8f/</link>
             <guid isPermaLink="false">https://dejinlu.cn/posts/40258d8f/</guid>
             <pubDate>Thu, 06 Aug 2026 03:12:04 GMT</pubDate>
-            <description><![CDATA[Tool Call 是模型提出的结构化请求，而非工具已经执行。本文说明 Runtime 如何以工具契约、校验、授权与 Tool Result，把 C03 已准备好的任务连接到外部世界。]]></description>
-            <content:encoded><![CDATA[<h1>Tool Call 不是工具执行：Agent 怎样安全地获得外部观察</h1>
-<p>前三篇依次建立了四层边界：一次 LLM Call 只是基于 Context 的推理；应用用 Request 和 Response 管理这次推理；用户目标则要先被写成 Task Contract、Plan 与可执行 Task。</p>
-<p>C03 结束时，技术调研任务已经处于 <code>ready</code>：研究对象、比较维度、来源要求与验收条件都已确认，T1～T5 也有了完成条件。可它仍然没有读过任何资料。现在真正的问题出现了：模型怎样提出“去找资料”的建议？谁实际访问网页或写入证据？结果又怎样成为下一次判断的依据？</p>
-<p>这就是 Tool Calling 要解决的连接点。</p>
-<blockquote>
-<p><strong>Tool Call 是模型提出的结构化执行请求；Runtime 决定是否执行、执行什么代码，并把实际结果作为 Tool Result 返回。</strong></p>
-</blockquote>
-<p>口语里常说“模型调用工具”，但这句话省略了最重要的责任。模型没有浏览器句柄、数据库连接或文件权限。它能生成工具名和参数；拥有权限、处理副作用、记录结果的是 Runtime。</p>
-<h2>从 C03 的 <code>ready</code>，到一次可观察的行动</h2>
-<p>C04 继续使用已确认的 <code>ResearchTaskSpec</code>。Runtime 将当前 Task 的必要信息和允许使用的工具定义放入 Request。模型先返回一项 Tool Call：</p>
+            <description><![CDATA[跟着一次资料搜索，看 Agent Runtime 怎样校验和授权 Tool Call、区分执行结果，并用 call_id 把结果交给下一次模型调用。]]></description>
+            <content:encoded><![CDATA[<p>调研任务在 C03 进入 <code>ready</code> 时，三个研究对象、来源要求和验收条件已经确认。要读到第一份资料，模型可以先提出一个搜索请求，Runtime 再检查是否允许执行。C04 跟着这条 Tool Call 走一遍，看看实际结果如何通过 <code>call_id</code> 交回下一轮推理。</p>
+<h2>从搜索请求到实际执行</h2>
+<p>Runtime 把当前任务需要的信息和允许使用的工具定义放进 Request。模型返回一个搜索请求，其中有工具名、参数和调用标识。</p>
 <pre><code>{
   "type": "tool_call",
   "id": "call_01",
@@ -76,7 +69,7 @@
   }
 }
 </code></pre>
-<p>到这里，搜索尚未发生。这与前两篇的结论完全一致：它只是一次 Response 中的结构化内容。它表明模型建议下一步做什么，并不证明网络被访问过、资料已经找到，更不证明 T1 已完成。</p>
+<p>读这条响应，可以知道模型打算用什么关键字找资料。确认搜索有没有发生，要看 Runtime 随后的执行记录。下图展示的是应用自己管理工具时的一次往返。</p>
 <pre><code>sequenceDiagram
     participant R as Runtime
     participant M as 模型服务
@@ -91,74 +84,37 @@
     R-&gt;&gt;M: Tool Result(call_id, status, data/error)
     M--&gt;&gt;R: 基于新 Observation 的下一次 Response
 </code></pre>
-<p><code>call_id</code> 是这条链路的关联键。一次 Response 可以含多个 Tool Call；Runtime 必须让每份 Tool Result 回到正确的调用，而不能只附上一段无来源的日志文本。</p>
-<h2>Tool Contract：让模型能提议，让 Runtime 能拒绝</h2>
-<p>工具不是把一个函数名暴露给模型就够了。它需要一份同时服务模型和执行层的契约：</p>
-<table>
-<thead>
-<tr>
-<th>部分</th>
-<th>回答的问题</th>
-<th>主要消费者</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>name</code></td>
-<td>这是哪个稳定、可路由的能力？</td>
-<td>模型、Runtime</td>
-</tr>
-<tr>
-<td><code>description</code></td>
-<td>什么时候应使用，什么时候不应使用？</td>
-<td>模型</td>
-</tr>
-<tr>
-<td><code>input_schema</code></td>
-<td>参数必须长成什么样？</td>
-<td>模型、Runtime</td>
-</tr>
-<tr>
-<td><code>output_schema</code></td>
-<td>成功结果可如何被消费？</td>
-<td>Runtime、下游代码</td>
-</tr>
-<tr>
-<td>Runtime metadata</td>
-<td>是否只读、超时和审批要求是什么？</td>
-<td>Runtime</td>
-</tr>
-</tbody>
-</table>
-<p>C04 只开放三个小工具，而不使用含糊的 <code>do_research</code>：</p>
+<p>一个响应可能同时包含多个 Tool Call。Runtime 用 <code>call_id</code> 把每份结果关联到原来的请求，模型才能知道哪份资料来自哪次搜索。</p>
+<h2>工具定义要让模型选得对</h2>
+<p>工具名是 Runtime 的路由键。描述要告诉模型何时该选这个工具，输入 Schema 规定参数形状，输出 Schema 则约定了下游可以读取的字段。超时、是否只读、需不需要审批，由 Runtime 根据工具和当前任务处理。</p>
 <table>
 <thead>
 <tr>
 <th>工具</th>
-<th>责任</th>
-<th>不能做什么</th>
+<th>适用场景</th>
+<th>返回结果</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td><code>search_sources</code></td>
-<td>按查询词发现候选资料，返回摘要与 URL</td>
-<td>不读取正文、不保存证据</td>
+<td>只有主题，需要寻找候选资料</td>
+<td>标题、摘要和 URL</td>
 </tr>
 <tr>
 <td><code>fetch_document</code></td>
-<td>读取一个已知 URL 的规范化正文</td>
-<td>不搜索、不写入</td>
+<td>已有 URL，需要阅读正文</td>
+<td>规范化后的正文</td>
 </tr>
 <tr>
 <td><code>save_evidence</code></td>
-<td>将已核对的主张写入当前 Task 的证据库</td>
-<td>不判定真伪、不写报告</td>
+<td>主张已核对，需要写入当前任务的证据库</td>
+<td>写入结果</td>
 </tr>
 </tbody>
 </table>
-<p>这种拆分不是为了把工具越拆越细，而是为了让每次跨越的边界清楚。已有 URL 且需要原文时，模型应选 <code>fetch_document</code>；只知道主题、需要发现候选资料时才选 <code>search_sources</code>。写入证据又是另一类有副作用的行动，不能被“搜索资料”悄悄带过。</p>
-<p>以 <code>search_sources</code> 为例，描述应告诉模型选择条件和反例：</p>
+<p>这三个工具把搜索、阅读和写入分开。比如已经拿到文档 URL，就可以直接调用 <code>fetch_document</code>。<code>save_evidence</code> 负责存下应用选定的材料，证据是否可靠仍需核对。</p>
+<p>以搜索工具为例，描述交代适用场景，Schema 把 <code>limit</code> 限定在 1 到 10 之间。</p>
 <pre><code>name: search_sources
 description: &gt;
   按查询词发现候选技术资料，返回标题、URL、来源类型和摘要。
@@ -172,9 +128,9 @@ input_schema:
   required: [query, source_type, limit]
   additionalProperties: false
 </code></pre>
-<p>Description 帮模型做选择，却不是安全控制。<code>limit: 50</code> 可能在自然语言上合理，但仍应由 Runtime 拒绝；一个格式正确的 URL 也仍可能指向不允许访问的位置。Schema 检查结构，授权与安全策略检查“这次行动是否允许”。</p>
-<h2>模型建议，Runtime 负责执行边界</h2>
-<p>一个最小执行器不需要 Agent 框架。它的职责反而应当单调、可审计：</p>
+<p>模型仍有可能给出 <code>limit: 50</code>，一个形状正确的 URL 也可能超出访问范围。Runtime 需要分别检查参数是否合法、这次行动是否获得授权。</p>
+<h2>Runtime 执行前后检查什么</h2>
+<p>下面是最小执行流程的伪代码。最外层负责把授权拒绝、工具异常和结果校验失败转换成可记录的状态。</p>
 <pre><code>def execute_tool_call(call, runtime_context):
     contract = TOOL_CONTRACTS.get(call.name)
     function = TOOLS.get(call.name)
@@ -191,44 +147,41 @@ input_schema:
     validate_or_raise(raw_result, contract.output_schema)
     return {"ok": True, "data": raw_result}
 </code></pre>
-<p>关键不在 <code>function(**arguments)</code>，而在它前后的防线：只从 Registry 查找工具，不能根据模型给的字符串动态导入；参数先校验；执行前检查当前 Task、用户与权限；来自外部世界的返回值也要校验，再决定是否进入 Context。</p>
-<p>尤其是 <code>save_evidence</code>：Runtime 应确认 <code>task_id</code> 就是当前 Task，自己生成写入路径，并用幂等键处理重试。模型提出“把资料写到另一个任务”不是授权，Tool Call 从来不是通行证。</p>
-<h2>失败、空结果与成功，是三种不同的观察</h2>
-<p>工具执行层不能把所有异常压成一句 <code>tool failed</code>。不同结果会改变模型和 Runtime 的下一步：</p>
+<p>Runtime 只从已注册的工具里查找函数。参数合法后，再用当前用户和任务检查权限。以 <code>save_evidence</code> 为例，写入位置由 Runtime 根据当前任务生成，并使用幂等键，避免重试时多存一份。工具执行后还要校验返回值，再决定怎样把结果交给模型。</p>
 <table>
 <thead>
 <tr>
-<th>情况</th>
-<th>Runtime 观察</th>
-<th>合理后续</th>
+<th>执行情况</th>
+<th>Runtime 记录</th>
+<th>后续处理</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>参数不合法</td>
-<td><code>invalid_arguments</code>；函数未执行</td>
-<td>修正参数或换工具</td>
+<td>参数越界</td>
+<td><code>invalid_arguments</code>，函数未运行</td>
+<td>修正参数</td>
 </tr>
 <tr>
-<td>参数合法但服务超时</td>
-<td><code>execution_error</code>，可重试</td>
+<td>后端超时</td>
+<td><code>execution_error</code>，记录能否重试</td>
 <td>重试、降级或报告阻塞</td>
 </tr>
 <tr>
-<td>搜索完成但无匹配项</td>
-<td>成功结果 <code>items: []</code></td>
-<td>换查询策略或标记资料缺口</td>
+<td>搜索完成，结果为空</td>
+<td>成功，<code>items: []</code></td>
+<td>换查询或记录资料缺口</td>
 </tr>
 <tr>
-<td>返回值不符合 Output Contract</td>
+<td>返回值格式不符</td>
 <td><code>invalid_tool_result</code></td>
-<td>修复工具实现，不能回填畸形数据</td>
+<td>检查工具实现</td>
 </tr>
 </tbody>
 </table>
-<p>空数组是业务结果，不是错误。将它伪装成超时会让系统盲目重试；将超时伪装成空结果又会让模型错误得出“没有官方资料”。错误类型应来自 Runtime 对执行事实的记录，不应由模型根据一段文字猜测。</p>
-<h2>Tool Result 回到 Context，才成为 Observation</h2>
-<p>搜索成功后，Runtime 不应只在本地日志写下结果。它必须将规范化的结果与原 <code>call_id</code> 放进下一次 Request：</p>
+<p>超时只能说明这次搜索没有拿到结果。<code>items: []</code> 则说明搜索完成了，当前查询没有匹配项。把两者分开记录，下一轮才知道该重试原请求，还是换一组搜索词。</p>
+<h2>下一轮如何拿到搜索结果</h2>
+<p>下面从一次成功结果里摘出一条示意数据。Runtime 用原来的 <code>call_id</code> 把 Tool Result 放进下一次请求。对模型来说，这份新输入就是一次观察（Observation）。</p>
 <pre><code>{
   "type": "tool_result",
   "call_id": "call_01",
@@ -247,10 +200,9 @@ input_schema:
   }
 }
 </code></pre>
-<p>对 Runtime 来说这是 Tool Result；对下一次模型推理来说，这是新的 Observation。模型现在才有条件决定是否读取该 URL、提取哪个维度，或继续寻找资料。若结果只存在日志而未加入新的 Request，模型根本看不到它，往往会重复调用同一个工具。</p>
-<p>Observation 也不等于已验证的事实。搜索摘要会截断，网页会更新，工具返回还可能含有不可信内容。C04 只建立“获得并回填外部观察”的通道；证据的可信度、任务的验收和完成判定仍服从 C03 的契约，后文再展开。</p>
-<h2>C04 的交付：一条受控的行动链，而不是完整 Loop</h2>
-<p>下面这段 Trace 将“模型提出调用”和“工具确实执行”分开记录：</p>
+<p>现在模型有了可以读取的 URL。只把结果写入本地日志时，模型仍看不到它，可能会建议重复搜索。把摘要交给模型也只是提供了待核对的材料。遇到截断的摘要、更新过的页面或不可信的外部内容，要按任务约定的来源和验收标准继续核查。</p>
+<h2>从日志核对请求、执行和回填</h2>
+<p>下面的 C04 日志示例涵盖搜索、读正文和保存证据。以 <code>call_01</code> 为例，顺着日志能找到参数校验、开始执行、执行完成和结果回填。</p>
 <pre><code>case=C04 task_id=task_c04 event=model.response
 call_id=call_01 tool=search_sources
 event=tool.arguments_validated status=passed
@@ -269,101 +221,31 @@ call_id=call_03 tool=save_evidence
 event=tool.authorization_checked task_scope=matched
 event=tool.execution_completed evidence_id=ev_001 stored=true
 </code></pre>
-<p>再以 <code>limit: 50</code>、后端超时和“无匹配项”各跑一次，Trace 应分别出现参数拒绝、执行失败和 <code>item_count=0</code>。这样，系统能回答四个不同的问题：模型请求了什么？Runtime 是否允许？真实函数是否运行？模型最终看到了什么？</p>
-<p>C04 的边界到此为止。它没有自动规划，也没有连续执行，更没有宣布调研完成。它只是让 C03 中已准备好的 Task 第一次安全地接触外部世界，并把观察带回模型。</p>
-<h2>Function Calling 与 MCP 分别解决什么</h2>
-<p>Function Calling 是模型 API 与应用之间的交互格式：应用提供工具定义，模型生成调用，应用执行后提交结果。函数可以是本地代码，也可以封装数据库或远程服务。</p>
-<p>MCP 则标准化应用怎样从外部服务器发现、调用工具并取得结果。它可以替换本篇 Registry 与远程工具之间的接线，却不会替 Host 决定向模型开放哪些工具、是否授权、如何处理超时或什么结果应进入 Context。接入 MCP 不会自动得到一个 Agent Loop。</p>
-<h2>小结</h2>
-<p>前三篇分别回答“模型一次能做什么”“应用怎样管理一次调用”“系统对用户承诺什么”。第四篇补上执行层的第一个接口：模型以 Tool Call 提出行动建议，Runtime 通过契约、校验与授权执行真实工具，再以 Tool Result 把 Observation 带回下一次推理。</p>
-<pre><code>Task Contract → Executable Task → Request + Tool definitions
-                                      ↓
-                               Tool Call（模型建议）
-                                      ↓
-                          Runtime 校验、授权、执行
-                                      ↓
-                            Tool Result / Observation
-</code></pre>
-<p>现在还缺少一个决定者：拿到 Observation 后，谁判断该继续搜索、读取、保存，还是停止？下一篇才进入第一个真正的 Agent Loop。</p>
-<h2>案例实践清单</h2>
-<ul>
-<li>[ ] 为三个工具定义 Name、Description、Input Schema 和 Output Schema。</li>
-<li>[ ] Runtime 只执行 Registry 中已开放且被授权的工具。</li>
-<li>[ ] 区分参数失败、执行失败、空业务结果和无效输出。</li>
-<li>[ ] 用 <code>call_id</code> 将每个 Tool Result 关联回原 Tool Call。</li>
-<li>[ ] 在结果进入下一次 Request 前校验 Output Contract。</li>
-<li>[ ] 限制 <code>save_evidence</code> 只能写入当前 Task 的受限空间。</li>
-<li>[ ] 记录可区分“请求”“执行”“回填”的 C04 Trace。</li>
-</ul>
+<p>按上面的伪代码实现执行器后，可以分别传入 <code>limit: 50</code>、模拟后端超时和返回空结果。第一种应在执行前被拒绝，第二种应留下执行失败记录，第三种应成功并记录 <code>item_count=0</code>。再从下一次模型请求里查 <code>call_01</code> 的结果，就能确认模型实际收到了什么。到这里验证的是一次工具往返，调研报告仍按 C03 的条件另行验收。</p>
+<h2>Function Calling 和 MCP 各接在哪一层</h2>
+<p>Function Calling 约定应用和模型 API 怎样传递工具定义、调用请求和结果。真正运行的函数可以是本地代码，也可以连接远程服务。MCP 约定的是应用怎样从外部服务器发现和调用工具、取得结果。接入 MCP 后，开放哪些工具、是否授权以及哪些结果能进入模型上下文，依然由应用决定。</p>
 <h2>参考资料</h2>
 <ul>
-<li><a href="https://developers.openai.com/api/docs/guides/function-calling">OpenAI：Function calling</a>：Tool Call、函数执行、<code>call_id</code> 与结果回填的流程。</li>
-<li><a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools">Anthropic：Define tools</a>：工具定义、Description 写法与 <code>tool_use</code> / <code>tool_result</code> 模式。</li>
-<li><a href="https://modelcontextprotocol.io/specification/2025-11-25/server/tools">Model Context Protocol：Tools</a>：工具发现、调用、Input/Output Schema 与结构化结果。</li>
-<li><a href="https://json-schema.org/understanding-json-schema/reference/object">JSON Schema：Object reference</a>：对象字段、必填属性与 <code>additionalProperties</code> 等基础约束。</li>
+<li><a href="https://developers.openai.com/api/docs/guides/function-calling">OpenAI API 的 Function Calling 流程</a></li>
+<li><a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools">Anthropic 的工具定义与结果格式</a></li>
+<li><a href="https://modelcontextprotocol.io/specification/2025-11-25/server/tools">Model Context Protocol 的工具规范</a></li>
+<li><a href="https://json-schema.org/understanding-json-schema/reference/object">JSON Schema 的对象校验规则</a></li>
 </ul>
 ]]></content:encoded>
             <author>D&amp;J</author>
         </item>
         <item>
-            <title><![CDATA[Task 不是 Request：从用户目标到可验收任务]]></title>
+            <title><![CDATA[Agent 如何把用户目标变成可验收的任务]]></title>
             <link>https://dejinlu.cn/posts/88e2b727/</link>
             <guid isPermaLink="false">https://dejinlu.cn/posts/88e2b727/</guid>
             <pubDate>Tue, 04 Aug 2026 03:12:03 GMT</pubDate>
-            <description><![CDATA[用户目标不会天然变成可执行工作。本文说明应用如何让 LLM 在 Schema 约束下生成候选 Spec 与 Plan，再由 Runtime 校验、澄清和保存，使任务在执行 Loop 开始前进入 ready。]]></description>
-            <content:encoded><![CDATA[<h1>从用户目标到 Spec 与 Plan：任务何时可以进入 ready</h1>
-<p>前两篇讨论了一次 LLM call：应用发送 API Request，模型基于 Context 生成 Response。第三篇往前走一步：用户给出的是一句目标，应用怎样判断它已经可以开始执行？</p>
-<p>继续使用统一案例：</p>
-<blockquote>
-<p>调研三个主流 Agent Runtime，并给出选型建议。</p>
-</blockquote>
-<p>直接把这句话交给模型，模型能写出一篇像样的回答。但系统仍不知道“主流”指谁、资料截至哪天、哪些来源可用、报告交给谁，以及什么条件满足后才算完成。一个 <code>completed</code> 的 Response 解决不了这些问题。</p>
-<p>本文只讲 C03 的准备过程。它不搜索资料、不调用工具，也不生成调研报告。它的产物是一份经过校验的 Spec 与 Plan，状态为 <code>ready</code>。</p>
-<pre><code>用户目标
-  → LLM 生成候选 Spec 与 Plan
-  → Runtime 校验
-  → 缺信息则澄清
-  → 保存 Spec 与 Plan，进入 ready
-</code></pre>
-<p>这里的“用户目标”是用户在产品里提出的请求；“API Request”则是应用发给模型服务的一次调用。名字接近，层级不同。</p>
-<h2>C03 要解决什么</h2>
-<p>先把四个对象分开：</p>
-<table>
-<thead>
-<tr>
-<th>对象</th>
-<th>回答的问题</th>
-<th>C03 中的例子</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>用户目标</td>
-<td>用户想得到什么？</td>
-<td>做出 Agent Runtime 选型</td>
-</tr>
-<tr>
-<td>Spec</td>
-<td>系统承诺交付什么，怎样算完成？</td>
-<td>研究对象、来源规则、验收条件</td>
-</tr>
-<tr>
-<td>Plan</td>
-<td>准备按什么顺序完成？</td>
-<td>取证、整理、比较、检查</td>
-</tr>
-<tr>
-<td>API Request</td>
-<td>这一次让模型计算什么？</td>
-<td>提取候选 Spec Plan 或修订它</td>
-</tr>
-</tbody>
-</table>
-<p>Spec 固定交付边界，Plan 描述当前路径。两者都由模型提出候选，但不能由模型单独定稿。</p>
-<p>本文借鉴了 <a href="https://github.com/github/spec-kit">GitHub Spec Kit</a> 的规格驱动思路：先从模糊描述形成 Spec，再生成 Plan，最后才能派生可执行任务。Spec Kit 的具体命令、模板和 Git 工作流主要服务于软件功能开发；C03 只借用这组分层关系，用它解释 Agent 如何把用户目标收敛为可执行定义。它是一个有用的实现方式，不是唯一方式。</p>
-<h2>第一次调用：生成候选，而不是开始调研</h2>
-<p>应用向模型提交原始目标、开发者指令和输出 Schema。指令要限制模型的行为：只提取用户已经说清的信息；未知字段保留为空，并列入 <code>missing</code>。模型不能擅自决定研究对象或验收标准。</p>
-<p>在 C03 中，Schema 约束的候选大致长这样：</p>
+            <description><![CDATA[从一句技术调研目标出发，看 LLM 怎样起草任务规格和计划，Runtime 怎样追问缺项并确认任务进入 ready。]]></description>
+            <content:encoded><![CDATA[<p>用户说「调研三个主流 Agent Runtime，并给出选型建议」。单凭这句话，三个对象还没定，资料截至哪天、报告给谁看也都未知。C03 先把这些问题写进任务规格（Spec），再用计划（Plan）把验收条件分配给具体步骤。两份文档经 Runtime 检查并保存后，调研任务才能进入 <code>ready</code>。</p>
+<h2>一句调研目标还缺什么</h2>
+<p>Spec 要说清交付什么、拿什么验收。以这次调研为例，它会写明比较对象、维度和来源规则。Plan 描述怎么拿到这些材料，再把它们整理成报告。模型可以分别起草两份文档，Runtime 负责校验和保存。</p>
+<p>这个设计借用了 GitHub Spec Kit 的规格驱动思路。Spec Kit 的命令和 Git 工作流面向软件开发，C03 借用的是规格、计划和执行步骤之间的分工。这里的 API Request 则更小，每次只负责把一个问题送给模型，例如从原始目标提取字段，或根据用户补充的信息修订候选。</p>
+<h2>第一次调用，列出需要追问的字段</h2>
+<p>应用把原始目标、开发者指令和输出 Schema 送给模型。指令要求模型只提取用户已经说明的内容，未知字段留空，登记到 <code>missing</code> 里。</p>
 <pre><code>{
   "goal": "调研三个主流 Agent Runtime，并给出选型建议。",
   "targets": [],
@@ -385,9 +267,7 @@ event=tool.execution_completed evidence_id=ev_001 stored=true
   ]
 }
 </code></pre>
-<p>Schema 只保证结果可以被程序读取。它不会让“主流”自动变成三个确定的产品，也不会让“选型建议”自动具备验收标准。候选还不是任务契约。</p>
-<h2>Runtime：决定澄清还是 ready</h2>
-<p>模型返回候选后，Runtime 要做三类校验：</p>
+<p>Runtime 收到候选后，检查规格是否齐全、验收条件能否验证。计划也要检查，每条验收条件都应有对应步骤，依赖必须指向现有步骤且不能成环。</p>
 <table>
 <thead>
 <tr>
@@ -398,26 +278,22 @@ event=tool.execution_completed evidence_id=ev_001 stored=true
 <tbody>
 <tr>
 <td><code>validate_spec</code></td>
-<td>目标、范围、来源、交付物和验收条件是否齐全且可检查</td>
+<td>目标、范围、来源、交付物和验收条件齐全，条件可检查</td>
 </tr>
 <tr>
 <td><code>validate_plan</code></td>
-<td>每条验收条件是否有 Plan Step 负责</td>
+<td>每条验收条件都有步骤负责</td>
 </tr>
 <tr>
 <td><code>validate_dependencies</code></td>
-<td>Step 的依赖是否存在，且没有循环</td>
+<td>步骤的依赖存在，且没有循环</td>
 </tr>
 </tbody>
 </table>
-<p>JSON Schema 擅长检查结构，例如 <code>targets</code> 是否是数组、日期是否符合格式。它不理解“报告要专业”无法验收，也无法判断 Plan 是否漏掉了“人工审批”这一维度。这些是 Runtime 的业务规则。</p>
-<p>第一轮缺信息时，Runtime 把错误变成澄清问题，例如：</p>
-<blockquote>
-<p>请确认三个研究对象、比较维度、资料截止日期和来源规则。报告给谁使用？哪些条件满足后可以交付？</p>
-</blockquote>
-<p>低风险的默认值可以记录下来；会改变范围、成本、写入权限或验收标准的内容，应由用户确认。</p>
-<h2>第二次调用：修订候选 Spec Plan</h2>
-<p>用户补充信息后，应用再次调用 LLM。这次 Context 包含原始目标、第一版候选和用户回答。模型据此修订字段和 <code>plan_steps</code>，例如：</p>
+<p>JSON Schema 可以检查 <code>targets</code> 是不是数组。即使验收字段里写着「报告要专业」，字符串也能通过结构校验。Runtime 还得根据业务规则判断，这个条件能否落实到可检查的标准。</p>
+<p>在这个例子里，模型提交了空的 <code>targets</code> 和 <code>dimensions</code>，Runtime 便可以请用户明确研究对象、比较维度、资料截止日期和来源规则，也可以追问报告读者和交付标准。影响较小的默认值可以写进规格。涉及任务范围、成本、写入权限或验收口径的决定，需要用户确认。</p>
+<h2>补齐信息后，才轮到 Runtime 确认</h2>
+<p>第二次调用同时带上原目标、第一版候选和用户的补充。下面是修订稿的样子，比较对象、四个维度和出处要求都有了对应字段。</p>
 <pre><code>goal: 为内部研究系统选择 Agent Runtime
 targets: [OpenAI Agents SDK, LangGraph, Google ADK]
 dimensions: [状态管理, 持久化, 人工审批, 可观测性]
@@ -452,145 +328,40 @@ plan_steps:
     expected_output: 验收记录
     covers: [三个对象均覆盖四个比较维度, 关键事实均可追溯到来源, 推荐结论写明适用前提、取舍和不确定项]
 </code></pre>
-<p>Runtime 再次执行同一组校验。通过后，才保存权威的 <code>ResearchTaskSpec</code> 和 <code>ResearchPlan</code>。这时的 <code>ready</code> 表示任务定义已就绪，不表示 P1 已执行，更不表示调研已经完成。</p>
-<h2>C03 的真实 Trace</h2>
-<p>C03 的完整 Python 示例代码见：<a href="https://github.com/BreakZero/AgentLoopDemo">c03-task-contract 示例仓库</a>。</p>
-<p>下面是一次真实运行结果。三条事件已经足够还原状态变化：第一次提取发现缺口；用户补充后修订通过；最后由 Runtime 确认。</p>
+<p>此时可以沿着计划核对验收条件。比如，P2 提取的资料需要带上出处，P4 再检查报告里的关键事实能否追溯到来源。Runtime 用同一组规则复检，随后保存正式的 <code>ResearchTaskSpec</code> 和 <code>ResearchPlan</code>。</p>
+<h2>从 C03 日志读出任务何时就绪</h2>
+<p>配好示例仓库的 Python 环境和 API 凭据后，可以从仓库根目录运行第一次提取。</p>
+<pre><code>.venv/bin/python -m src.c03_task_contract.cli \
+  --input '调研三个主流 Agent Runtime，并给出选型建议。'
+</code></pre>
+<p>输入缺项时，命令打印澄清问题并返回退出码 <code>2</code>。再次运行时用 <code>--answers</code> 提供补充信息，再到 <code>artifacts/c03/</code> 中对应运行目录的 <code>trace.jsonl</code> 查看状态。如果想对照上面的修订稿，可以提供相同的三个研究对象、四个维度和验收条件。</p>
+<p>下面摘录自 C03 的一次运行。第一条事件记录了首版候选的缺项，第二条表示修订版通过校验，第三条记录了 Runtime 将第 2 版保存为正式版本。</p>
 <pre><code>{"case": "C03", "event": "contract.extracted", "at": "2026-08-21T16:00:09.858880+00:00", "revision": 1, "response_id": "resp_0aae848e9a0061f9016a8876064bbc87d0808c398b499f444f", "status": "needs_clarification", "errors": ["请确认三个具体研究对象。", "请确认比较维度。", "请确认资料截止日期。", "请确认允许采用哪些证据来源。", "请确认交付格式与目标读者。", "请给出可检查的完成条件。", "请给出满足验收条件的执行步骤。"]}
 {"case": "C03", "event": "contract.revised", "at": "2026-08-21T16:00:25.093238+00:00", "revision": 2, "response_id": "resp_055bcb12af112e20016a88760a7dc887d0a050b66c4c59aae8", "status": "ready", "errors": []}
 {"case": "C03", "event": "contract.confirmed", "at": "2026-08-21T16:00:25.095987+00:00", "revision": 2, "status": "ready"}
 </code></pre>
-<p>第二条记录出现 <code>ready</code>，因为候选已经通过 Runtime 校验；第三条记录才将 revision 2 保存为权威版本。模型负责提取和修订，Runtime 负责状态更新。</p>
-<h2>Plan 不是执行 Loop</h2>
-<p>Plan 已经把大目标拆成了步骤，但它仍是一条待执行的路径。后续系统会把 P1～P4 拆成可调度的工作，再通过 Request、Tool Call 和 Observation 推进它们。</p>
-<pre><code>C03：Spec 与 Plan 已确认，状态 ready
-下一阶段：执行 P1，读取结果，更新状态，再决定下一步
-</code></pre>
-<h2>小结</h2>
-<p>第三篇的过程可以浓缩为一句话：LLM 把用户目标整理成候选 Spec Plan，Runtime 用规则和用户确认把候选收敛为可执行定义。</p>
-<pre><code>用户目标 → 候选 Spec Plan → 校验与澄清 → 权威 Spec Plan（ready）
-</code></pre>
-<p>下一篇进入执行层：模型返回 Tool Call 时，真正执行工具的又是谁？</p>
-<hr />
-<h2>案例实践清单</h2>
+<p>复盘时，可以把原始目标、用户补充、两版候选和两次调用的响应 ID 对照起来。确认 <code>contract.confirmed</code> 对应的版本就是通过依赖和验收检查的那一版，再检查这段日志是否只包含任务准备事件。到这里，系统拿到的是一份可以执行和验收的调研任务，P1 的取证工作在任务开始执行后才会发生。</p>
+<h2>示例与参考资料</h2>
 <ul>
-<li>[ ] 保存原始用户目标。</li>
-<li>[ ] 用 Schema 约束 LLM 生成候选 Spec 与 <code>plan_steps</code>。</li>
-<li>[ ] 将校验错误转成澄清问题，并记录用户补充。</li>
-<li>[ ] 校验 Plan 对验收条件的覆盖和 Step 依赖。</li>
-<li>[ ] 保存候选、权威 Spec Plan、Response ID 与 Trace。</li>
-<li>[ ] 确认 <code>ready</code> 时，尚未搜索资料或调用工具。</li>
-</ul>
-<h2>参考资料</h2>
-<ul>
-<li><a href="https://github.com/github/spec-kit/blob/main/spec-driven.md">GitHub Spec Kit：Specification-Driven Development</a>：规格、计划与任务拆分的关系。</li>
-<li><a href="https://openai.com/business/guides-and-resources/a-practical-guide-to-building-ai-agents/">OpenAI：A practical guide to building agents</a>：以用户目标组织 Workflow 的方法。</li>
-<li><a href="https://json-schema.org/understanding-json-schema/reference/object#required-properties">JSON Schema：Required Properties</a>：对象属性与必填字段的校验规则。</li>
+<li><a href="https://github.com/BreakZero/AgentLoopDemo">C03 的 Python 示例代码</a></li>
+<li><a href="https://github.com/github/spec-kit">GitHub Spec Kit</a></li>
+<li><a href="https://github.com/github/spec-kit/blob/main/spec-driven.md">GitHub Spec Kit 的规格驱动开发说明</a></li>
+<li><a href="https://openai.com/business/guides-and-resources/a-practical-guide-to-building-ai-agents/">OpenAI 的 Agent 构建指南</a></li>
+<li><a href="https://json-schema.org/understanding-json-schema/reference/object#required-properties">JSON Schema 的必填属性</a></li>
 </ul>
 ]]></content:encoded>
             <author>D&amp;J</author>
         </item>
         <item>
-            <title><![CDATA[一次 LLM Call 如何被应用管理：从 Request 契约到可观测 Response]]></title>
+            <title><![CDATA[LLM 调用的请求、响应与排错]]></title>
             <link>https://dejinlu.cn/posts/3658fafc/</link>
             <guid isPermaLink="false">https://dejinlu.cn/posts/3658fafc/</guid>
             <pubDate>Tue, 04 Aug 2026 03:12:02 GMT</pubDate>
-            <description><![CDATA[一次 LLM Call 不只是一条 Prompt。本文说明应用如何组装 Request、理解 Context 边界、消费 Response 与流式事件，并留下可排错的调用记录。]]></description>
-            <content:encoded><![CDATA[<h1>一次 LLM Call 如何被应用管理：从 Request 契约到可观测 Response</h1>
-<p>第一篇说明了一次 LLM call 的本质：模型基于当前 Context 完成一次推理，返回一个 Response。这个结论还不够让应用稳定工作，因为应用仍要回答三个工程问题：<strong>这次到底提交了什么？模型依据了什么？收到结果后该如何处理与排错？</strong></p>
-<p>本文讨论的不是怎样让模型“更聪明”，而是怎样把一次推理变成一份可组装、可观察、可消费的调用契约。</p>
-<pre><code>候选 Input
-   ↓ 应用选择与组装
-Request ──&gt; 模型服务准备 Context ──&gt; Inference ──&gt; Response / Events
-   ↑                 ↑                                ↓
-可完整记录       只能部分观察                    应用校验、记录与消费
-</code></pre>
-<table>
-<thead>
-<tr>
-<th>概念</th>
-<th>本文的工作定义</th>
-<th>谁主要负责</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Input</td>
-<td>可能供本次调用使用的信息</td>
-<td>用户、应用、工具或存储系统</td>
-</tr>
-<tr>
-<td>Request</td>
-<td>应用发给模型服务的调用契约</td>
-<td>应用或 Runtime</td>
-</tr>
-<tr>
-<td>Context</td>
-<td>模型在本次推理中可见的信息</td>
-<td>服务与模型，应用只能部分控制</td>
-</tr>
-<tr>
-<td>Inference</td>
-<td>模型据 Context 生成结果的计算过程</td>
-<td>模型服务</td>
-</tr>
-<tr>
-<td>Response</td>
-<td>服务返回的结果、状态和相关元数据</td>
-<td>模型服务；应用负责消费</td>
-</tr>
-</tbody>
-</table>
-<h2>Request 不是 Prompt，而是一份调用契约</h2>
-<p>用户输入“调研三个主流 Agent Runtime，并给出选型建议”，只是一个 Input。它还没有规定模型采用什么边界、哪些历史资料可用、下游程序期望何种格式，因而不是一份完整 Request。</p>
-<p>应用需要把这些决定明确写入请求。不同供应商的字段名称不同，但一份调用契约通常包含以下部分：</p>
-<table>
-<thead>
-<tr>
-<th>契约部分</th>
-<th>解决的问题</th>
-<th>常见来源</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>model</td>
-<td>由哪个模型执行本次推理</td>
-<td>产品配置或路由策略</td>
-</tr>
-<tr>
-<td>instructions</td>
-<td>哪些规则在本次调用中有效</td>
-<td>开发者或产品</td>
-</tr>
-<tr>
-<td>input / messages</td>
-<td>模型应回应什么、参考哪些历史</td>
-<td>用户与会话策略</td>
-</tr>
-<tr>
-<td>tools</td>
-<td>模型可以提出哪些外部能力请求</td>
-<td>Tool Registry</td>
-</tr>
-<tr>
-<td>output schema</td>
-<td>下游代码需要怎样的结果结构</td>
-<td>消费方的接口契约</td>
-</tr>
-<tr>
-<td>generation config</td>
-<td>长度、采样或推理预算如何控制</td>
-<td>应用配置</td>
-</tr>
-<tr>
-<td>metadata</td>
-<td>如何把这次调用关联到业务日志</td>
-<td>Runtime</td>
-</tr>
-</tbody>
-</table>
-<p>以 C02 为例，应用可以构造如下 Request：</p>
+            <description><![CDATA[用同一个调研请求对照流式与非流式调用，看看应用该保存哪些记录，才能定位上下文遗漏、流中断和结构化输出校验失败。]]></description>
+            <content:encoded><![CDATA[<p>模型漏掉了一条比较维度，或者流式结果在半句话时断开，排查都要从应用手里的记录开始。把实际发出的 Request 和收到的 Response 或流式事件存下来，就能先确认要求是否送出、响应是否完整，再判断问题出在哪一环。C02 用同一个 Agent Runtime 调研问题对照这两种调用方式。</p>
+<h2>用户输入怎样进入 Request</h2>
+<p>「比较三个主流 Agent Runtime，并列出形成选型建议前仍需确认的信息」是用户的输入（Input）。应用还要选模型、加上开发者指令，选出相关历史，并按服务的接口填入工具、生成参数和输出格式。业务追踪标识也可以放在请求的元数据里。</p>
+<p>下面是 C02 的示意请求。<code>model</code> 取应用配置，<code>run_id</code> 取本轮业务追踪标识，<code>output_schema</code> 表示应用选用的输出结构。实际请求要按供应商接口填写对应字段。</p>
 <pre><code>{
   "model": "&lt;configured-model&gt;",
   "instructions": "你是技术研究助手。本次没有搜索、文件或记忆工具。不得声称已核验实时资料；信息不足时明确说明。",
@@ -606,17 +377,11 @@ Request ──&gt; 模型服务准备 Context ──&gt; Inference ──&gt; Re
   "metadata": { "case": "C02", "run_id": "run_..." }
 }
 </code></pre>
-<p>这里的重点不是字段拼写，而是每个字段都有可追溯的来源与职责。Prompt 或 messages 只是契约的一部分；图片、文件片段和 Schema 同样会改变本次调用。把它们只当成“提示词”来管理，出现问题时就无法知道哪条规则、哪段历史或哪个格式约束造成了结果。</p>
-<h2>Input、Request 与 Context 不是同一个东西</h2>
-<p>这三个词常被混用，却处在不同阶段：</p>
-<pre><code>所有可用资料 ──筛选、截断、摘要──&gt; Request ──服务处理──&gt; Context
-</code></pre>
-<p>Input 是候选集合。比如数据库有一百篇资料、会话里有二十轮历史、工具刚返回十个网页片段；应用可能只选择其中三段写入本次 Request。未被选择的信息，对这次推理没有作用。</p>
-<p>Request 是应用能完整保存和复现的边界。它说明应用<strong>试图</strong>让模型看到什么。Context 则是模型在这次推理中实际可见的信息：服务可能执行消息模板、Tokenization 或内部处理后才形成它。应用通常不能逐 Token 查看这一内部序列，因此不应把聊天界面显示的内容误当为完整 Context。</p>
-<p>这一区分带来一个实用的排错顺序：模型似乎遗漏了一项要求时，先检查该要求是否在保存的 Request 中；再检查截断、摘要和上下文窗口策略；最后才判断模型是否没有遵循它。资料“存在于数据库”不是证据，资料“出现在本次 Request 中”才是。</p>
-<h2>Response 是调用结果，也是应用的消费接口</h2>
-<p>模型服务完成 Inference 后返回 Response。对应用而言，Response 不应只被当成一段要展示的文本，而应被当成一次调用的结果记录：它可能包含结果内容、模型标识、调用 ID、完成状态、用量、错误，或结构化的工具调用意图。</p>
-<p>一个适合下游消费的结果可以抽象为：</p>
+<h2>模型漏读要求时，先查发送记录</h2>
+<p>假设资料库里有十段网页摘录，应用选了三段放入 Request。这份 Request 是应用能直接核对的发送记录。服务还可能套用消息模板、分词或做其他内部处理，随后才形成模型在本次推理中看到的上下文（Context）。应用通常只能观察其中一部分。</p>
+<p>如果调研结果漏了「人工审批」这个比较维度，先在实际发出的 Request 里找这几个字。找不到，就检查历史消息选择、摘要和截断策略。找到了，再结合服务的上下文限制和完成状态判断模型是否漏掉了要求。只看聊天界面，很难还原这一过程。</p>
+<h2>原始 Response 和解析结果各有用途</h2>
+<p>应用可以把响应整理成下面的形状，让后续代码读取 <code>parsed</code>，同时按权限保留原始 Response，供排错时查阅模型标识、完成状态和 token 用量。</p>
 <pre><code>{
   "id": "resp_...",
   "status": "completed",
@@ -629,183 +394,82 @@ Request ──&gt; 模型服务准备 Context ──&gt; Inference ──&gt; Re
   "usage": { "input_tokens": 112, "output_tokens": 489 }
 }
 </code></pre>
-<p>其中 <code>parsed</code> 适合交给后续代码，原始 Response 则应保存在 artifact 或日志中，供问题复盘。二者不能互相替代：只存展示文本，缺少状态和用量；只存解析结果，又丢失服务返回的原始证据。</p>
-<h3>Schema 解决结构问题，不解决事实问题</h3>
-<p>如果下游需要稳定字段，可以声明一个输出 Schema：</p>
+<p>例如，应用可以用 Zod 检查解析后的结构。</p>
 <pre><code>const ResearchSummary = z.object({
   research_question: z.string(),
   comparison_dimensions: z.array(z.string()),
   known_limitations: z.array(z.string()),
 });
 </code></pre>
-<p>这让程序不必从自由文本中猜测字段位置，也能及时发现结构无法消费的结果。但 Schema 只证明“数据长得像约定的样子”。即使 JSON 校验成功，其中关于产品能力或版本的事实仍可能过时、缺乏来源或与用户需求无关。事实核验属于后续的任务流程，不能被格式校验冒充。</p>
-<p>同样，Response 中出现 Tool Call 只代表模型返回了一个结构化意图，例如“希望调用 <code>search_docs</code> 并附上参数”。它不是工具已经执行的证明。工具执行、权限检查和结果回填将在第四篇讨论。</p>
-<h2>Streaming 改变传输方式，不增加推理步骤</h2>
-<p>非流式调用在生成结束后一次返回完整 Response：</p>
-<pre><code>Request ─────────等待─────────&gt; 完整 Response
+<p>校验通过后，下游可以按约定读取字段。至于某个 Runtime 的功能能否满足人工审批要求，仍要查看来源和适用版本。如果响应里带有 <code>search_docs</code> 之类的 Tool Call，是否实际搜索过则要查工具执行记录。</p>
+<h2>流式输出怎样才算收全</h2>
+<p>非流式调用通常等生成结束后再返回响应。流式调用把同一次请求的输出拆成事件，客户端能边收边显示。以 OpenAI Responses API 的文本流为例，常见事件如下。</p>
+<pre><code>response.created
+response.output_text.delta
+…
+response.completed
 </code></pre>
-<p>流式调用则把同一次调用的结果拆为事件，让应用可以提早显示或处理增量内容：</p>
-<pre><code>Request ─&gt; response.created
-        ─&gt; output_text.delta
-        ─&gt; ...
-        ─&gt; response.completed
+<p>客户端按顺序聚合 delta，收到完成事件后再把输出标记为完整。连接中断时，已经显示的半段文字应当保留为部分结果。若 SDK 或应用重新发起了请求，要按响应 ID 分开记录，避免把两次输出拼成一份。界面上逐字出现的内容，仍来自同一次调用。</p>
+<h2>C02 怎样复盘一次调用</h2>
+<p>按示例仓库的 README 配好 Python 环境和 API 凭据，在示例仓库根目录运行以下命令。</p>
+<pre><code>.venv/bin/python -m src.c02.index
 </code></pre>
-<p>逐字出现的界面效果不等于模型被调用了很多次，也不等于产生了多个 Agent Step。它只是同一 Response 的传输方式不同。</p>
-<p>应用在流式场景中需要多做两件事：按顺序聚合事件，并以完成事件或最终状态作为“结果完整”的依据。连接中断时，已有的 delta 只能视为部分传输；SDK 重试时，也要防止把重复事件拼进同一份结果。把每个关键事件、Response ID 和最终状态记录下来，才能区分“模型没有完成”与“模型完成了但客户端没有收全”。</p>
-<h2>C02：把一次调用变成可复盘记录</h2>
-<p>C02 不搜索、不执行工具，也不运行 Agent Loop。它的交付物不是一段漂亮回答，而是一份能够回答“这次调用究竟发生了什么”的证据：</p>
-<ol>
-<li>保存完整 Request，并标注每个字段的来源。</li>
-<li>以相同业务意图分别进行非流式与流式调用；保存完整 Response 或完整事件序列。</li>
-<li>对结构化输出执行 <code>research_summary</code> 校验，同时保留原始 Response。</li>
-<li>为每次调用记录 <code>run_id</code>、Response ID、模型、状态、耗时、Token usage 与错误原因。</li>
-</ol>
-<p>两种调用的文字不必逐字相同；采样和服务执行会带来差异。C02 要验证的不是文案一致，而是应用能够准确说明自己发送了什么、收到了什么，以及结果是否完整可消费。</p>
+<p>脚本用同一个调研目标分别发起非流式、流式和结构化输出请求。对照 <code>artifacts/c02/</code> 下的 <code>01-non-stream-response.json</code>、<code>02-stream-events.jsonl</code> 和 <code>03-structured-response.json</code>，可以找到各次请求对应的响应。把这个做法用到应用里时，可以为每次尝试记录 <code>run_id</code>、响应 ID、实际模型、耗时、状态、token 用量和错误。拿到完整输出后，按 <code>research_summary</code> 校验。</p>
 <table>
 <thead>
 <tr>
-<th>失败</th>
-<th>可观察现象</th>
-<th>优先检查的位置</th>
+<th>看到的现象</th>
+<th>先查哪里</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>Context 超限或被裁剪</td>
-<td>服务拒绝 Request，或关键要求没有进入结果</td>
-<td>输入选择、摘要与 Context 策略</td>
+<td>请求超限，或输出遗漏要求</td>
+<td>请求和上下文选择策略</td>
 </tr>
 <tr>
-<td>流连接中断</td>
-<td>只收到部分事件，没有完成状态</td>
-<td>传输、重连与事件聚合</td>
+<td>流里只有部分增量</td>
+<td>连接、聚合逻辑和最终状态</td>
 </tr>
 <tr>
-<td>Schema 校验失败</td>
-<td>有 Response，但下游字段不可用</td>
-<td>输出契约与校验逻辑</td>
+<td>有响应，下游读不到字段</td>
+<td>输出契约和结构校验</td>
 </tr>
 <tr>
-<td>事实不可靠</td>
-<td>结构正确，却无法给出来源或与最新资料冲突</td>
-<td>任务的取证与验收流程</td>
+<td>字段齐全，主张缺少出处</td>
+<td>核对资料来源和适用版本</td>
 </tr>
 </tbody>
 </table>
-<p>代码已上传至 GitHub 仓库 <a href="https://github.com/BreakZero/AgentLoopDemo">AgentLoopExperienceSample</a>。</p>
-<h2>小结</h2>
-<p>一次 LLM call 的推理发生在模型服务中；应用真正能设计和审计的是调用两端：发出的 Request 与收到的 Response / Events。Request 是一份明确的调用契约，Context 是它经服务处理后形成的模型可见范围，Response 则需要被校验、记录并交给下游消费。</p>
-<p>下一篇转向更大的边界：用户交给系统的是一个目标，为什么它通常不能直接等同于一份 Request，更不能由一次成功的 Response 宣告完成。</p>
-<hr />
-<h2>案例实践清单</h2>
+<p>几次调用的回答可以有措辞差异。验收时，挑一项输入要求，从返回字段或流式事件回查到对应的请求，再确认响应是否收全、结构校验是否通过。出现缺项时，这些记录就是定位原因的起点。</p>
+<h2>示例与参考资料</h2>
 <ul>
-<li>[ ] 为 C02 保存 Request，并标注每个字段的来源与用途。</li>
-<li>[ ] 使用相同业务意图分别执行非流式和流式调用。</li>
-<li>[ ] 保存流式事件、聚合结果与最终完成状态。</li>
-<li>[ ] 使用 <code>research_summary</code> Schema 校验结构，同时保存原始 Response。</li>
-<li>[ ] 记录 run ID、Response ID、模型、状态、Token usage、耗时与失败原因。</li>
-</ul>
-<h2>参考资料</h2>
-<ul>
-<li><a href="https://developers.openai.com/api/docs/guides/streaming-responses">OpenAI API：Streaming responses</a>：SSE 流式传输和响应事件。</li>
-<li><a href="https://developers.openai.com/api/docs/guides/structured-outputs">OpenAI API：Structured model outputs</a>：使用 JSON Schema 约束模型输出。</li>
-<li><a href="https://developers.openai.com/api/docs/guides/conversation-state">OpenAI API：Conversation state</a>：上下文续接方式。</li>
-<li><a href="https://platform.claude.com/docs/en/api/messages">Anthropic API：Messages</a>：另一种 Messages API 的 Request/Response 设计。</li>
-<li><a href="https://huggingface.co/docs/transformers/chat_templating">Hugging Face Transformers：Chat templates</a>：消息与模型输入序列之间的转换。</li>
+<li><a href="https://github.com/BreakZero/AgentLoopDemo">示例仓库与环境配置</a></li>
+<li><a href="https://github.com/BreakZero/AgentLoopDemo/blob/main/src/c02/index.py">C02 的 Python 入口</a></li>
+<li><a href="https://developers.openai.com/api/docs/guides/streaming-responses">OpenAI API 的流式响应</a></li>
+<li><a href="https://developers.openai.com/api/docs/guides/structured-outputs">OpenAI API 的结构化输出</a></li>
+<li><a href="https://developers.openai.com/api/docs/guides/conversation-state">OpenAI API 的会话状态</a></li>
+<li><a href="https://platform.claude.com/docs/en/api/messages">Anthropic Messages API</a></li>
+<li><a href="https://huggingface.co/docs/transformers/chat_templating">Hugging Face Transformers 的消息模板</a></li>
 </ul>
 ]]></content:encoded>
             <author>D&amp;J</author>
         </item>
         <item>
-            <title><![CDATA[LLM Call 到底做了什么：一次推理，不是一次任务执行]]></title>
+            <title><![CDATA[一次 LLM 调用发生了什么]]></title>
             <link>https://dejinlu.cn/posts/bf63960/</link>
             <guid isPermaLink="false">https://dejinlu.cn/posts/bf63960/</guid>
             <pubDate>Tue, 04 Aug 2026 03:12:01 GMT</pubDate>
-            <description><![CDATA[一次 LLM Call 会把当前上下文交给模型，完成一次推理并返回生成结果。它不是任务执行，也不会自行调用工具、保存状态或验收交付物。]]></description>
-            <content:encoded><![CDATA[<h1>LLM Call 到底做了什么：一次推理，不是一次任务执行</h1>
-<p>先给结论：<strong>一次 LLM call，只是在本次提供的 Context 上完成一次推理（Inference），并返回生成结果。</strong></p>
-<p>它可以回答问题、写代码、给出计划，也可以提出“应该调用哪个工具”。但它本身不会访问网页、修改文件、执行工具、保存进度或确认交付。那些动作要由调用模型的应用或 Agent Runtime 完成。</p>
-<p>理解这条边界，是理解 Agent Loop 的起点。</p>
-<h2>先区分：任务、行动与一次调用</h2>
-<p>用户说“根据官方文档比较三个 Agent Runtime，并给出选型建议”，交付的是一个<strong>任务</strong>。要完成它，系统可能需要搜索资料、读取页面、记录来源、补充缺口、写报告并检查结论。</p>
-<p>而一次 LLM call 只是这个过程中的一个计算步骤：应用把此刻已知的信息交给模型，模型据此生成下一段结果。</p>
-<table>
-<thead>
-<tr>
-<th>概念</th>
-<th>它是什么</th>
-<th>是否天然发生在一次 LLM call 中</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>任务</td>
-<td>用户希望最终完成的工作</td>
-<td>否</td>
-</tr>
-<tr>
-<td>行动</td>
-<td>搜索、读文件、写数据库等对环境的操作</td>
-<td>否</td>
-</tr>
-<tr>
-<td>LLM call</td>
-<td>向模型服务发起的一次生成请求</td>
-<td>是</td>
-</tr>
-<tr>
-<td>Inference</td>
-<td>模型基于当前 Context 计算并生成结果的过程</td>
-<td>是</td>
-</tr>
-</tbody>
-</table>
-<p>所以，模型说“我会先查官方文档”，只是生成了一项建议；只有外部系统真的执行搜索，环境才发生了变化。</p>
-<h2>一次 LLM call 内部发生了什么</h2>
-<p>一次调用有明确的起点和终点。应用先组装 Context，模型据此推理，模型服务再把结果返回。</p>
-<pre><code>应用组装本次 Context
-          ↓
-模型根据 Context 生成下一个 Token
-          ↓
-将该 Token 加入已生成内容，继续生成
-          ↓
-满足停止条件，返回 Response
-</code></pre>
-<p>这里的“推理”不是人类意义上的长时间思考，而是模型执行前向计算、不断选择下一个 Token 的过程。生成到停止条件（例如输出完成、达到长度上限）后，这次调用就结束了。</p>
-<p>模型不会保留一个正在后台持续执行的“我”。下一次调用是否带上这次结果、是否加入新资料、是否继续做事，都由应用决定。</p>
-<h2>模型依据什么推理</h2>
-<p>模型只能依据本次 Context 中可见的信息生成。Context 通常来自多个地方：</p>
-<ul>
-<li>产品或开发者的指令；</li>
-<li>用户的当前问题；</li>
-<li>被选入的历史消息；</li>
-<li>工具定义、工具结果或文件片段；</li>
-<li>输出格式和生成参数。</li>
-</ul>
-<p>这些内容被应用装入 Request 后送到模型服务。数据库里存着资料、聊天界面上曾出现过一句话，都不等于它们已经在本次 Context 中。没有被送入，模型就看不到。</p>
-<p>同样的用户问题，在不同 Context、模型或生成参数下可能得到不同回答。这也是为什么排查“模型忘了要求”时，应先检查本次 Request，而不是只看聊天界面。</p>
-<h2>Response 表示什么，又不表示什么</h2>
-<p>Inference 结束后，模型服务返回 Response。它可以是文本、结构化 JSON，或一个 Tool Call 请求；通常还会带有调用 ID、结束状态和 Token 用量。</p>
-<p>Response 表示：<strong>这次推理已经有结果。</strong></p>
-<p>它不表示：事实已经核验、工具已经执行、文件已经写入，或任务已经完成。</p>
-<p>尤其要区分 Tool Call：模型返回 <code>search_official_docs</code> 及其参数时，仍只是一次生成结果。Runtime 必须检查权限、实际执行工具，并把结果作为新的 Context 再发起下一次调用；否则搜索从未发生。</p>
-<h2>Agent 为什么不等于 LLM</h2>
-<p>LLM 是生成与判断组件；Agent 是围绕它建立的执行闭环。</p>
-<pre><code>任务与当前状态
-       ↓
-一次 LLM call：判断下一步
-       ↓
-Runtime 执行工具或处理结果
-       ↓
-获得新的环境状态，决定是否再次调用
-       ↓
-达到验收条件后交付
-</code></pre>
-<p>这个闭环需要工具、状态、权限、重试和验收规则。模型影响“下一步判断”的质量；系统决定建议能否可靠地变成行动和交付。</p>
-<h2>示例：一次调用只能产出一次调研判断</h2>
-<p>下面是 C01 的最小示例。它刻意关闭工具和网络，只发起一次模型调用：</p>
+            <description><![CDATA[用一次关闭工具的调研请求，看清 LLM 如何根据上下文生成响应，以及 Agent Runtime 如何把模型的建议变成实际行动。]]></description>
+            <content:encoded><![CDATA[<p>一次 LLM 调用会把这轮所需的信息送到模型服务，模型根据可见的上下文生成结果。如果你请它比较三个 Agent Runtime，它可以列出比较维度，甚至建议去查官方文档。要真的去查、把资料存下来，再核对推荐依据，还得由应用安排和执行。</p>
+<h2>先看一次关闭工具的调用</h2>
+<p>假设用户提出这个调研目标。</p>
+<blockquote>
+<p>比较三个主流 Agent Runtime，并给出选型建议。</p>
+</blockquote>
+<p>C01 只观察一次模型调用。以下请求体采用 OpenAI Responses API 的格式。把 <code>&lt;configured-model&gt;</code> 换成账户可用的模型，在配好 API 凭据的环境里向 <code>POST /v1/responses</code> 提交。这里将 <code>tools</code> 设为空数组，应用也关闭了搜索、文件和记忆工具。</p>
 <pre><code>{
-  "model": "gpt-5.6",
+  "model": "&lt;configured-model&gt;",
   "instructions": "你是技术研究助手。本次没有搜索、文件或记忆工具。不得声称已核验实时资料；信息不足时明确说明。",
   "input": [
     {
@@ -817,26 +481,29 @@ Runtime 执行工具或处理结果
   "max_output_tokens": 800
 }
 </code></pre>
-<p>在这次 call 中，应用实际做的是：提交指令和问题；模型做的是：基于已有知识与这些约束生成比较框架、待确认项或初步建议；模型服务做的是：返回这份 Response。</p>
-<p>它<strong>没有</strong>做的是：查阅官方文档、确认版本、保存证据、补齐缺失信息或发布报告。即便输出写得流畅，也只是一份未经外部验证的推理结果。</p>
-<p>这个例子说明了本文的结论：一次 LLM call 可以为任务提供有价值的判断，却不是任务本身，更不是任务的自动完成。</p>
-<h2>小结</h2>
-<p>一次 LLM call 的边界很简单：应用提供 Context，模型完成一次 Inference，服务返回 Response。把 Response 变成行动，需要系统执行；把行动串成可交付的任务，需要 Agent Loop。</p>
-<p>下一篇将把这条链继续拆开：Input 如何被组装成 Request，哪些信息真正进入 Context，以及 Response 包含哪些可供系统消费的内容。</p>
-<hr />
-<h2>案例实践</h2>
-<ul>
-<li>[ ] 以示例 Request 执行一次不带工具的 C01。</li>
-<li>[ ] 保存 Request、Response、模型标识、参数、调用时间和原始输出。</li>
-<li>[ ] 标出输出中哪些是推理判断，哪些主张仍缺少外部证据。</li>
-<li>[ ] 将“下一步建议”与“已实际执行的动作”分开记录。</li>
-</ul>
+<p>在响应里，你可能看到一份初步比较，也可能只看到需要补问的条件。复现时，把请求、原始响应、模型标识、生成参数和调用时间一起存下来。读响应时，标出哪些是模型给出的初步判断，哪些产品事实仍待核实。应用的调用记录可以用来查证实际发生过哪些操作。</p>
+<h2>从上下文到响应</h2>
+<p>应用先组装请求（Request）。模型服务处理请求，形成这次推理能看到的上下文（Context）。模型根据已有的输入和刚生成的内容，逐步生成下一个 token。生成达到停止条件，例如已经作答完毕或触及输出长度上限，服务就返回响应（Response）。</p>
+<pre><code>应用组装 Request
+      ↓
+模型服务准备 Context
+      ↓
+模型逐步生成 token（Inference）
+      ↓
+服务返回 Response
+</code></pre>
+<p>开发者指令、当前问题、选入的历史消息、工具定义和文件片段，都可能通过请求进入上下文。生成参数控制这轮输出的方式和长度。模型能用到哪些资料，要看应用送了什么、请求又经过了怎样的处理。某条要求曾在聊天里出现过，排查时仍要去看本轮实际发出的请求。</p>
+<p>响应可能包含文本、结构化数据或工具调用请求，也常附有调用 ID、结束状态和 token 用量。如果模型返回 <code>search_official_docs</code> 和一组参数，这些字段表达了它建议搜索什么。搜索是否发生，可以查 Runtime 的执行记录。</p>
+<h2>一次调用怎样接进 Agent Loop</h2>
+<p>在这个调研例子里，Agent Runtime 可以在收到搜索请求后检查权限、执行工具，再将搜索结果带入下一轮调用。模型拿到资料后，可以判断哪些页面值得读。Runtime 则负责记录进度、处理失败，并按任务的验收条件决定何时交付。</p>
+<p>C01 把这些环节都留在调用之外，所以最值得看的是响应里的动词。出现「查阅官方文档」时，回到请求和执行记录确认它是建议还是实况。这个区别决定了读者能把响应当作调研提纲，还是已经取证的报告。</p>
 <h2>参考资料</h2>
 <ul>
-<li><a href="https://arxiv.org/abs/1706.03762">Attention Is All You Need</a>：Transformer 架构原始论文。</li>
-<li><a href="https://openai.github.io/openai-agents-python/running_agents/">OpenAI Agents SDK：Running agents</a>：Runner 与 Agent Loop 的职责。</li>
-<li><a href="https://www.anthropic.com/engineering/building-effective-agents">Anthropic：Building effective agents</a>：Workflow、Agent 与增强模型的边界。</li>
-<li><a href="https://huggingface.co/docs/transformers/en/generation_strategies">Hugging Face Transformers：Generation strategies</a>：文本生成与解码策略。</li>
+<li><a href="https://developers.openai.com/api/reference/resources/responses/methods/create">OpenAI Responses API 的请求字段</a></li>
+<li><a href="https://arxiv.org/abs/1706.03762">Attention Is All You Need</a></li>
+<li><a href="https://huggingface.co/docs/transformers/en/generation_strategies">Hugging Face Transformers 的文本生成与解码策略</a></li>
+<li><a href="https://openai.github.io/openai-agents-python/running_agents/">OpenAI Agents SDK 的 Runner 与执行循环</a></li>
+<li><a href="https://www.anthropic.com/engineering/building-effective-agents">Anthropic 对 Workflow 与 Agent 的区分</a></li>
 </ul>
 ]]></content:encoded>
             <author>D&amp;J</author>
