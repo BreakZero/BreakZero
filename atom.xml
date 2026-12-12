@@ -3,7 +3,7 @@
 <feed xmlns="http://www.w3.org/2005/Atom">
     <id>https://dejinlu.cn/</id>
     <title>D&amp;JのZONE</title>
-    <updated>2026-12-08T00:28:05.140Z</updated>
+    <updated>2026-12-12T12:19:02.158Z</updated>
     <generator>Astro-Theme-Retypeset with Feed for Node.js</generator>
     <author>
         <name>D&amp;J</name>
@@ -13,6 +13,100 @@
     <link rel="self" href="https://dejinlu.cn/atom.xml"/>
     <subtitle>记录生活随笔与技术实践。</subtitle>
     <rights>Copyright © 2026 D&amp;J</rights>
+    <entry>
+        <title type="html"><![CDATA[Kotlin 协程的 Dispatchers 如何调度执行与恢复]]></title>
+        <id>https://dejinlu.cn/posts/kotlin-coroutine-dispatchers/</id>
+        <link href="https://dejinlu.cn/posts/kotlin-coroutine-dispatchers/"/>
+        <updated>2026-12-08T02:37:41.075Z</updated>
+        <summary type="html"><![CDATA[用两次文件读取对照调度器和线程名，看看 withContext 怎样安排阻塞读取，以及读取结束后协程在哪里继续执行。]]></summary>
+        <content type="html"><![CDATA[<p>用 <code>withContext</code> 包住文件读取，就能让主线程空出来吗？如果传入的上下文没有指定新调度器，读取会沿用调用方的调度器。从主线程调用，文件就可能还在主线程上读。要把这段阻塞读取交给后台，可以明确指定 <code>Dispatchers.IO</code>。</p>
+<h2>不指定新调度器，文件在哪条线程上读？</h2>
+<p>用一个小程序给本地文件算 SHA-256。读取用哪个调度器，由 <code>readContext</code> 决定。先传 <code>EmptyCoroutineContext</code>，也就是不添加任何上下文元素。后面计算摘要的代码始终用 <code>Dispatchers.Default</code>。</p>
+<p>先看三条日志：<code>before</code> 是调用前，<code>read</code> 在读取文件的代码块里，<code>afterRead</code> 紧跟在这个代码块外面。每条日志分两行，第一行看调度器，第二行看实际执行代码的线程。</p>
+<p>把代码放进 Kotlin/JVM 项目的 <code>Main.kt</code>，添加 <code>org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0</code> 依赖。在程序的工作目录运行 <code>printf 'abc' &gt; sample.txt</code>，再启动 <code>main</code>。下面的日志取自 Kotlin 2.4.21、JDK 21 和 <code>kotlinx.coroutines</code> 1.11.0。</p>
+<pre><code>import java.io.File
+import java.security.MessageDigest
+import java.util.HexFormat
+import kotlin.coroutines.ContinuationInterceptor
+import kotlin.coroutines.EmptyCoroutineContext
+import kotlinx.coroutines.*
+
+private val readContext = EmptyCoroutineContext
+
+fun main() = runBlocking {
+    log("before")
+    val bytes = withContext(readContext) {
+        log("read")
+        File("sample.txt").readBytes()
+    }
+    log("afterRead")
+    val digest = withContext(Dispatchers.Default) {
+        log("hash")
+        val sha256 = MessageDigest.getInstance("SHA-256")
+        sha256.digest(bytes)
+    }
+    log("after")
+    val hex = HexFormat.of().formatHex(digest)
+    println("SHA-256 ${hex.take(8)}…")
+}
+
+private suspend fun log(stage: String) {
+    val context = currentCoroutineContext()
+    val dispatcher = context[ContinuationInterceptor]
+    val name = dispatcher.toString()
+        .substringBefore('@')
+    val thread = Thread.currentThread().name
+    println("$stage $name\n  $thread")
+}
+</code></pre>
+<p>第一次运行，读取前后都是 <code>main</code>，连读取本身也留在了 <code>main</code>：</p>
+<pre><code>before BlockingEventLoop
+  main
+read BlockingEventLoop
+  main
+afterRead BlockingEventLoop
+  main
+</code></pre>
+<p>这个命令行程序用 <code>runBlocking</code> 启动协程。这里的 <code>BlockingEventLoop</code> 就是它在 <code>main</code> 线程上使用的事件循环。<code>withContext</code> 把传入的上下文和当前上下文合并，传进去的是空上下文，原来的调度器就留了下来。<a href="https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines/with-context.html">withContext API</a></p>
+<h2>只把读取交给 IO，哪几条日志会变？</h2>
+<p>沿用原来的文件和代码，只替换这一行：</p>
+<pre><code>private val readContext = Dispatchers.IO
+</code></pre>
+<p><code>read</code> 会交给 <code>IO</code>。那紧接着的 <code>afterRead</code> 呢？它会留在读取文件的工作线程上，还是回到 <code>main</code>？</p>
+<pre><code>before BlockingEventLoop
+  main
+read Dispatchers.IO
+  DefaultDispatcher-worker-1
+afterRead BlockingEventLoop
+  main
+hash Dispatchers.Default
+  DefaultDispatcher-worker-1
+after BlockingEventLoop
+  main
+SHA-256 ba7816bf…
+</code></pre>
+<p>和第一次相比，只有 <code>read</code> 换了调度器。两次算出的摘要都以 <code>ba7816bf</code> 开头。工作线程的编号可能随运行变化。</p>
+<h2>换了调度器，为什么线程名没变？</h2>
+<p>单看 <code>read</code> 和 <code>hash</code>，一个用 <code>IO</code>，一个用 <code>Default</code>，这次却都跑在 <code>DefaultDispatcher-worker-1</code> 上。JVM 上的 <code>IO</code> 和 <code>Default</code> 共用工作线程，同一条线程可以先读文件，稍后再算摘要。<a href="https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines/-dispatchers/-i-o.html">Dispatchers.IO 的实现</a></p>
+<p>所以只看线程名，判断不出这两段代码用的是哪个调度器。示例里的 <code>log</code> 还用 <code>ContinuationInterceptor</code> 这个键，从当前协程上下文里取出了调度器。</p>
+<h2>文件读完后，为什么先回到了 main？</h2>
+<p>如果漏看 <code>afterRead</code>，很容易以为读完文件就顺手在同一条工作线程上算了摘要。把这条日志放回来，能看到中间还有一步：调用方回到 <code>main</code> 拿到了 <code>bytes</code>，随后才发起第二次 <code>withContext</code>。</p>
+<p>第一次 <code>withContext</code> 把读取交给 <code>IO</code> 后，调用方挂起，等待读取结果。挂起时要记住执行到了哪里、接下来还要用哪些局部变量。再拿到结果时，负责接着往下执行的就是续体（continuation）。在这里，接下来要执行的就是 <code>log("afterRead")</code>。</p>
+<p>这段代码写在 <code>withContext</code> 外面，仍由调用方原来的调度器安排执行。一般来说，调度器先用 <code>isDispatchNeeded</code> 判断是否需要重新调度。需要时，再通过 <code>dispatch</code> 提交这段工作。本例中，读取结果从 IO 工作线程交回 <code>main</code> 上的事件循环，所以 <code>afterRead</code> 打印的是 <code>main</code>。<a href="https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines/-coroutine-dispatcher/#dispatch-procedure">调度过程</a></p>
+<p>可以再试一下：把 <code>readContext</code> 换成 <code>Dispatchers.Default</code>，<code>afterRead</code> 会跟着变吗？不会。改变的是读取代码块的调度器，调用方仍然使用原来的事件循环。要观察调用方在哪里恢复，日志得放在代码块外。</p>
+<h2>调用方挂起了，哪条线程还在等？</h2>
+<p><code>File.readBytes()</code> 是同步读取。即使把它包进 <code>suspend fun</code>，执行读取的线程也要等它返回。第一次占用的是 <code>main</code>，第二次占用的是 IO 工作线程。</p>
+<p>这里还有一个容易混淆的地方：<code>runBlocking</code> 会让调用它的线程等到整个代码块完成，等待期间它的事件循环可以继续处理任务。所以第二次实验说明的是文件读取移出了 <code>main</code>，不能据此把 <code>runBlocking</code> 搬到 Android 主线程上。<a href="https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines/run-blocking.html">runBlocking API</a></p>
+<h2>Android 文件预览页怎么选调度器？</h2>
+<p>假设用户选中文件后，页面要显示它的摘要。可以从 <code>Main</code> 上的协程发起调用，让读文件的函数自己用 <code>withContext(Dispatchers.IO)</code> 包住同步读取，计算摘要的函数用 <code>withContext(Dispatchers.Default)</code> 处理耗时计算。等两个函数返回，页面就在 <code>Main</code> 上拿到了摘要，可以直接更新界面。<a href="https://developer.android.com/kotlin/coroutines/coroutines-best-practices#main-safe">Android 协程最佳实践</a></p>
+<p>如果预览页仍然卡顿，可以像示例里那样，把一条日志放在实际读取文件的位置，另一条放在读取函数返回之后。返回后看到 <code>Main</code> 正是预期结果。要判断文件是不是也在主线程上读的，得看里面那条日志。</p>
+]]></content>
+        <author>
+            <name>D&amp;J</name>
+            <uri>https://dejinlu.cn/</uri>
+        </author>
+        <published>2026-12-08T02:37:41.075Z</published>
+    </entry>
     <entry>
         <title type="html"><![CDATA[从一次并行任务复盘 Codex 的 token 消耗]]></title>
         <id>https://dejinlu.cn/posts/3a3e054e/</id>
