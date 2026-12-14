@@ -2,4 +2,4 @@ User-agent: *
 Allow: /
 Disallow: /~partytown/
 
-Sitemap: https://dejinlu.cn/sitemap-index.xml
+Sitemap: https://blog.zenidle.com/sitemap-index.xml

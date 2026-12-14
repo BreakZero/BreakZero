@@ -1,22 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <?xml-stylesheet href="/feeds/atom-style.xsl" type="text/xsl"?>
 <feed xmlns="http://www.w3.org/2005/Atom">
-    <id>https://dejinlu.cn/</id>
+    <id>https://blog.zenidle.com/</id>
     <title>D&amp;JのZONE</title>
-    <updated>2026-12-12T12:19:02.158Z</updated>
+    <updated>2026-12-14T05:22:47.842Z</updated>
     <generator>Astro-Theme-Retypeset with Feed for Node.js</generator>
     <author>
         <name>D&amp;J</name>
-        <uri>https://dejinlu.cn/</uri>
+        <uri>https://blog.zenidle.com/</uri>
     </author>
-    <link rel="alternate" href="https://dejinlu.cn/"/>
-    <link rel="self" href="https://dejinlu.cn/atom.xml"/>
+    <link rel="alternate" href="https://blog.zenidle.com/"/>
+    <link rel="self" href="https://blog.zenidle.com/atom.xml"/>
     <subtitle>记录生活随笔与技术实践。</subtitle>
     <rights>Copyright © 2026 D&amp;J</rights>
     <entry>
         <title type="html"><![CDATA[Kotlin 协程的 Dispatchers 如何调度执行与恢复]]></title>
-        <id>https://dejinlu.cn/posts/kotlin-coroutine-dispatchers/</id>
-        <link href="https://dejinlu.cn/posts/kotlin-coroutine-dispatchers/"/>
+        <id>https://blog.zenidle.com/posts/kotlin-coroutine-dispatchers/</id>
+        <link href="https://blog.zenidle.com/posts/kotlin-coroutine-dispatchers/"/>
         <updated>2026-12-08T02:37:41.075Z</updated>
         <summary type="html"><![CDATA[用两次文件读取对照调度器和线程名，看看 withContext 怎样安排阻塞读取，以及读取结束后协程在哪里继续执行。]]></summary>
         <content type="html"><![CDATA[<p>用 <code>withContext</code> 包住文件读取，就能让主线程空出来吗？如果传入的上下文没有指定新调度器，读取会沿用调用方的调度器。从主线程调用，文件就可能还在主线程上读。要把这段阻塞读取交给后台，可以明确指定 <code>Dispatchers.IO</code>。</p>
@@ -103,14 +103,14 @@ SHA-256 ba7816bf…
 ]]></content>
         <author>
             <name>D&amp;J</name>
-            <uri>https://dejinlu.cn/</uri>
+            <uri>https://blog.zenidle.com/</uri>
         </author>
         <published>2026-12-08T02:37:41.075Z</published>
     </entry>
     <entry>
         <title type="html"><![CDATA[从一次并行任务复盘 Codex 的 token 消耗]]></title>
-        <id>https://dejinlu.cn/posts/3a3e054e/</id>
-        <link href="https://dejinlu.cn/posts/3a3e054e/"/>
+        <id>https://blog.zenidle.com/posts/3a3e054e/</id>
+        <link href="https://blog.zenidle.com/posts/3a3e054e/"/>
         <updated>2026-09-06T06:01:14.000Z</updated>
         <summary type="html"><![CDATA[代码 3 分多钟就写完了，Codex 的 5 小时额度却在验证结束前用光了。复盘这次 iOS 和 API 并行开发，我想弄清哪些资料可以少读一遍，验证又该停在哪一步。]]></summary>
         <content type="html"><![CDATA[<p><img src="/images/codex-token-optimization-hero.webp" alt="" /></p>
@@ -145,14 +145,14 @@ SHA-256 ba7816bf…
 ]]></content>
         <author>
             <name>D&amp;J</name>
-            <uri>https://dejinlu.cn/</uri>
+            <uri>https://blog.zenidle.com/</uri>
         </author>
         <published>2026-09-06T06:01:14.000Z</published>
     </entry>
     <entry>
         <title type="html"><![CDATA[Agent 如何执行工具调用并把结果交回模型]]></title>
-        <id>https://dejinlu.cn/posts/40258d8f/</id>
-        <link href="https://dejinlu.cn/posts/40258d8f/"/>
+        <id>https://blog.zenidle.com/posts/40258d8f/</id>
+        <link href="https://blog.zenidle.com/posts/40258d8f/"/>
         <updated>2026-08-06T03:12:04.000Z</updated>
         <summary type="html"><![CDATA[跟着一次资料搜索，看 Agent Runtime 怎样校验和授权 Tool Call、区分执行结果，并用 call_id 把结果交给下一次模型调用。]]></summary>
         <content type="html"><![CDATA[<p>调研任务在 C03 进入 <code>ready</code> 时，三个研究对象、来源要求和验收条件已经确认。要读到第一份资料，模型可以先提出一个搜索请求，Runtime 再检查是否允许执行。C04 跟着这条 Tool Call 走一遍，看看实际结果如何通过 <code>call_id</code> 交回下一轮推理。</p>
@@ -334,14 +334,14 @@ event=tool.execution_completed evidence_id=ev_001 stored=true
 ]]></content>
         <author>
             <name>D&amp;J</name>
-            <uri>https://dejinlu.cn/</uri>
+            <uri>https://blog.zenidle.com/</uri>
         </author>
         <published>2026-08-06T03:12:04.000Z</published>
     </entry>
     <entry>
         <title type="html"><![CDATA[Agent 如何把用户目标变成可验收的任务]]></title>
-        <id>https://dejinlu.cn/posts/88e2b727/</id>
-        <link href="https://dejinlu.cn/posts/88e2b727/"/>
+        <id>https://blog.zenidle.com/posts/88e2b727/</id>
+        <link href="https://blog.zenidle.com/posts/88e2b727/"/>
         <updated>2026-08-04T03:12:03.000Z</updated>
         <summary type="html"><![CDATA[从一句技术调研目标出发，看 LLM 怎样起草任务规格和计划，Runtime 怎样追问缺项并确认任务进入 ready。]]></summary>
         <content type="html"><![CDATA[<p>用户说「调研三个主流 Agent Runtime，并给出选型建议」。单凭这句话，三个对象还没定，资料截至哪天、报告给谁看也都未知。C03 先把这些问题写进任务规格（Spec），再用计划（Plan）把验收条件分配给具体步骤。两份文档经 Runtime 检查并保存后，调研任务才能进入 <code>ready</code>。</p>
@@ -456,14 +456,14 @@ plan_steps:
 ]]></content>
         <author>
             <name>D&amp;J</name>
-            <uri>https://dejinlu.cn/</uri>
+            <uri>https://blog.zenidle.com/</uri>
         </author>
         <published>2026-08-04T03:12:03.000Z</published>
     </entry>
     <entry>
         <title type="html"><![CDATA[LLM 调用的请求、响应与排错]]></title>
-        <id>https://dejinlu.cn/posts/3658fafc/</id>
-        <link href="https://dejinlu.cn/posts/3658fafc/"/>
+        <id>https://blog.zenidle.com/posts/3658fafc/</id>
+        <link href="https://blog.zenidle.com/posts/3658fafc/"/>
         <updated>2026-08-04T03:12:02.000Z</updated>
         <summary type="html"><![CDATA[用同一个调研请求对照流式与非流式调用，看看应用该保存哪些记录，才能定位上下文遗漏、流中断和结构化输出校验失败。]]></summary>
         <content type="html"><![CDATA[<p>模型漏掉了一条比较维度，或者流式结果在半句话时断开，排查都要从应用手里的记录开始。把实际发出的 Request 和收到的 Response 或流式事件存下来，就能先确认要求是否送出、响应是否完整，再判断问题出在哪一环。C02 用同一个 Agent Runtime 调研问题对照这两种调用方式。</p>
@@ -563,14 +563,14 @@ response.completed
 ]]></content>
         <author>
             <name>D&amp;J</name>
-            <uri>https://dejinlu.cn/</uri>
+            <uri>https://blog.zenidle.com/</uri>
         </author>
         <published>2026-08-04T03:12:02.000Z</published>
     </entry>
     <entry>
         <title type="html"><![CDATA[一次 LLM 调用发生了什么]]></title>
-        <id>https://dejinlu.cn/posts/bf63960/</id>
-        <link href="https://dejinlu.cn/posts/bf63960/"/>
+        <id>https://blog.zenidle.com/posts/bf63960/</id>
+        <link href="https://blog.zenidle.com/posts/bf63960/"/>
         <updated>2026-08-04T03:12:01.000Z</updated>
         <summary type="html"><![CDATA[用一次关闭工具的调研请求，看清 LLM 如何根据上下文生成响应，以及 Agent Runtime 如何把模型的建议变成实际行动。]]></summary>
         <content type="html"><![CDATA[<p>一次 LLM 调用会把这轮所需的信息送到模型服务，模型根据可见的上下文生成结果。如果你请它比较三个 Agent Runtime，它可以列出比较维度，甚至建议去查官方文档。要真的去查、把资料存下来，再核对推荐依据，还得由应用安排和执行。</p>
@@ -620,14 +620,14 @@ response.completed
 ]]></content>
         <author>
             <name>D&amp;J</name>
-            <uri>https://dejinlu.cn/</uri>
+            <uri>https://blog.zenidle.com/</uri>
         </author>
         <published>2026-08-04T03:12:01.000Z</published>
     </entry>
     <entry>
         <title type="html"><![CDATA[单台 VPS 部署 API（下）运行 Compose 服务并配置 HTTPS]]></title>
-        <id>https://dejinlu.cn/posts/c8b3f21e/</id>
-        <link href="https://dejinlu.cn/posts/c8b3f21e/"/>
+        <id>https://blog.zenidle.com/posts/c8b3f21e/</id>
+        <link href="https://blog.zenidle.com/posts/c8b3f21e/"/>
         <updated>2026-07-18T04:08:03.000Z</updated>
         <summary type="html"><![CDATA[在 Ubuntu VPS 上运行 API 和 PostgreSQL，用 Nginx 接入 HTTPS，并验证证书续期、镜像更新和回滚。]]></summary>
         <content type="html"><![CDATA[<p><a href="/posts/9e7d1a5f/">上篇</a>已经把 API 镜像推送到 Docker Hub。这一篇从 Ubuntu VPS 开始，用 Docker Compose 运行 API 和 PostgreSQL。先确认公网 HTTP 能访问健康检查，再申请证书并切到 HTTPS，最后演练续期和镜像更新。</p>
@@ -799,14 +799,14 @@ curl -fsS https://api.example.com/health
 ]]></content>
         <author>
             <name>D&amp;J</name>
-            <uri>https://dejinlu.cn/</uri>
+            <uri>https://blog.zenidle.com/</uri>
         </author>
         <published>2026-07-18T04:08:03.000Z</published>
     </entry>
     <entry>
         <title type="html"><![CDATA[单台 VPS 部署 API（上）构建并发布 Docker 镜像]]></title>
-        <id>https://dejinlu.cn/posts/9e7d1a5f/</id>
-        <link href="https://dejinlu.cn/posts/9e7d1a5f/"/>
+        <id>https://blog.zenidle.com/posts/9e7d1a5f/</id>
+        <link href="https://blog.zenidle.com/posts/9e7d1a5f/"/>
         <updated>2026-07-18T04:05:03.000Z</updated>
         <summary type="html"><![CDATA[在 Mac 上用 OrbStack 启动 PostgreSQL，构建和验证 API 镜像，再把带版本标签的镜像推送到 Docker Hub。]]></summary>
         <content type="html"><![CDATA[<p>这套部署流程从 Mac 开始。在 macOS 上用 OrbStack 启动 PostgreSQL，确认 Node.js API 能连接数据库，再构建镜像、做一次容器内验证，并将带版本标签的镜像推到 Docker Hub。Ubuntu VPS 通过 Docker Compose 拉取镜像，服务器上只需准备部署配置、环境变量和数据卷。</p>
@@ -901,14 +901,14 @@ docker push YOUR_DOCKERHUB_USER/backend-api:latest
 ]]></content>
         <author>
             <name>D&amp;J</name>
-            <uri>https://dejinlu.cn/</uri>
+            <uri>https://blog.zenidle.com/</uri>
         </author>
         <published>2026-07-18T04:05:03.000Z</published>
     </entry>
     <entry>
         <title type="html"><![CDATA[从 0 开始实操 MCP：用 TypeScript 接入 CoinGecko，并在 Inspector / Codex 中验证]]></title>
-        <id>https://dejinlu.cn/posts/4dc832d4/</id>
-        <link href="https://dejinlu.cn/posts/4dc832d4/"/>
+        <id>https://blog.zenidle.com/posts/4dc832d4/</id>
+        <link href="https://blog.zenidle.com/posts/4dc832d4/"/>
         <updated>2026-04-09T05:22:38.000Z</updated>
         <summary type="html"><![CDATA[如果你看过不少 MCP 介绍，却始终没有真正动手跑通过一个完整例子，这篇文章会很适合你。本文用 TypeScript 搭建一个最小 MCP Server，并以 CoinGecko 为例，实现一个可实际调用的 fetch_market_data 工具。文章会从概念理解、项目搭建、接口接入，到 Inspector 调试和 Codex 验证，一步步带你跑通整个实操流程，帮你把 MCP 从“知道概念”变成“真正会用”。]]></summary>
         <content type="html"><![CDATA[<h1>从 0 开始实操 MCP：用 TypeScript 接入 CoinGecko，并在 Inspector / Codex 中验证</h1>
@@ -1470,14 +1470,14 @@ COINGECKO_API_PLAN = "demo"
 ]]></content>
         <author>
             <name>D&amp;J</name>
-            <uri>https://dejinlu.cn/</uri>
+            <uri>https://blog.zenidle.com/</uri>
         </author>
         <published>2026-04-09T05:22:38.000Z</published>
     </entry>
     <entry>
         <title type="html"><![CDATA[升降桌歪了，我把它修好了]]></title>
-        <id>https://dejinlu.cn/posts/fbb9923f/</id>
-        <link href="https://dejinlu.cn/posts/fbb9923f/"/>
+        <id>https://blog.zenidle.com/posts/fbb9923f/</id>
+        <link href="https://blog.zenidle.com/posts/fbb9923f/"/>
         <updated>2026-03-02T09:04:17.000Z</updated>
         <summary type="html"><![CDATA[那天晚上，家里的乐歌升降桌只有一边能动，桌面越试越歪。客服说要等年后，我就试着把两边桌脚调平，再重置了一次。]]></summary>
         <content type="html"><![CDATA[<p>那天晚上，我正准备工作，像往常一样按了下家里那张乐歌升降桌的上升键。桌子没升起来。再试了几下，发现右边桌脚怎么按都没反应，左边只会往下走。我本来只想调个高度，这下桌面一边高一边低，面板上还先后出现了 RST、E07 和 E08。</p>
@@ -1497,14 +1497,14 @@ COINGECKO_API_PLAN = "demo"
 ]]></content>
         <author>
             <name>D&amp;J</name>
-            <uri>https://dejinlu.cn/</uri>
+            <uri>https://blog.zenidle.com/</uri>
         </author>
         <published>2026-03-02T09:04:17.000Z</published>
     </entry>
     <entry>
         <title type="html"><![CDATA[Jetpack Compose 用 key 保住列表重排后的展开状态]]></title>
-        <id>https://dejinlu.cn/posts/ec0aeab/</id>
-        <link href="https://dejinlu.cn/posts/ec0aeab/"/>
+        <id>https://blog.zenidle.com/posts/ec0aeab/</id>
+        <link href="https://blog.zenidle.com/posts/ec0aeab/"/>
         <updated>2026-02-28T01:38:24.000Z</updated>
         <summary type="html"><![CDATA[用股票列表说明展开状态为什么会错位，以及 key、LazyColumn 的项目键和 remember 的键各管什么。]]></summary>
         <content type="html"><![CDATA[<p>在股票列表里展开 A，再把 B 排到 A 前面。用普通 <code>for</code> 循环渲染时，原来属于 A 的展开状态可能跑到 B 身上。给每一行加上 <code>key(stock.code)</code>，Compose 就能在重排后认出原来的 A，并保留它在组合中的状态。</p>
@@ -1564,14 +1564,14 @@ fun StockListDemo(useKeys: Boolean) {
 ]]></content>
         <author>
             <name>D&amp;J</name>
-            <uri>https://dejinlu.cn/</uri>
+            <uri>https://blog.zenidle.com/</uri>
         </author>
         <published>2026-02-28T01:38:24.000Z</published>
     </entry>
     <entry>
         <title type="html"><![CDATA[Jetpack Compose 用 graphicsLayer 延后读取状态]]></title>
-        <id>https://dejinlu.cn/posts/4ae1fc92/</id>
-        <link href="https://dejinlu.cn/posts/4ae1fc92/"/>
+        <id>https://blog.zenidle.com/posts/4ae1fc92/</id>
+        <link href="https://blog.zenidle.com/posts/4ae1fc92/"/>
         <updated>2026-02-27T09:04:17.000Z</updated>
         <summary type="html"><![CDATA[用同一个缩放动画对照两种写法，看看读取状态的位置如何影响重组和图层更新。]]></summary>
         <content type="html"><![CDATA[<p>一个卡片从原尺寸放大到 1.2 倍，可以用 <code>Modifier.scale(scale)</code>，也可以在 <code>graphicsLayer { }</code> 里设置 <code>scaleX</code> 和 <code>scaleY</code>。动画的外观可以一样。只要把每帧变化的缩放值留到图层的 lambda 里读，Compose 就可以只更新这个图层的属性，省掉这次读取原本会带来的重组工作。<a href="https://developer.android.com/develop/ui/compose/graphics/draw/modifiers">Graphics modifiers</a></p>
@@ -1620,14 +1620,14 @@ fun ScaleDemo(readInLayer: Boolean) {
 ]]></content>
         <author>
             <name>D&amp;J</name>
-            <uri>https://dejinlu.cn/</uri>
+            <uri>https://blog.zenidle.com/</uri>
         </author>
         <published>2026-02-27T09:04:17.000Z</published>
     </entry>
     <entry>
         <title type="html"><![CDATA[Jetpack Compose 切回 Tab 后缩放比例重置的原因与修复]]></title>
-        <id>https://dejinlu.cn/posts/f68195/</id>
-        <link href="https://dejinlu.cn/posts/f68195/"/>
+        <id>https://blog.zenidle.com/posts/f68195/</id>
+        <link href="https://blog.zenidle.com/posts/f68195/"/>
         <updated>2023-12-04T03:14:00.000Z</updated>
         <summary type="html"><![CDATA[用日志定位仪表盘缩放比例重置的原因，并说明 Tab 容器怎样配合 rememberSaveable 恢复状态。]]></summary>
         <content type="html"><![CDATA[<p>在 Jetpack Compose 页面里滚动资产列表，顶部的仪表盘会缩小。在另一个 Tab 停留一会儿再切回来，仪表盘却突然变大，缩放比例 <code>scale</code> 回到了初始值 <code>1.0f</code>。改用 <code>rememberSaveable</code> 后，我在原页面重复切换，仪表盘恢复了离开前的缩放比例。</p>
@@ -1690,14 +1690,14 @@ DisposableEffect(key1 = null) {
 ]]></content>
         <author>
             <name>D&amp;J</name>
-            <uri>https://dejinlu.cn/</uri>
+            <uri>https://blog.zenidle.com/</uri>
         </author>
         <published>2023-12-04T03:14:00.000Z</published>
     </entry>
     <entry>
         <title type="html"><![CDATA[iOS 读取 Documents 文件失败的排查与修复]]></title>
-        <id>https://dejinlu.cn/posts/bb96b1c7/</id>
-        <link href="https://dejinlu.cn/posts/bb96b1c7/"/>
+        <id>https://blog.zenidle.com/posts/bb96b1c7/</id>
+        <link href="https://blog.zenidle.com/posts/bb96b1c7/"/>
         <updated>2023-08-13T04:24:44.000Z</updated>
         <summary type="html"><![CDATA[对照 Kotlin 和 Swift 的文件路径，查明 iOS 文件读取失败的原因，再用当前的 Documents 目录读取。]]></summary>
         <content type="html"><![CDATA[<p>在一个 Kotlin Multiplatform 项目里，iOS 端用 <code>NSData.dataWithContentsOfFile</code> 读取图片时返回了 <code>null</code>，日志提示 <code>No such File or Directory</code>。从 Xcode 导出的应用容器里却能看到这张图。对照运行时路径后，发现问题出在之前保存的沙盒绝对路径。修复时只存文件名或相对路径，读取前重新取得当前的 <code>Documents</code> 目录。</p>
@@ -1786,7 +1786,7 @@ do {
 ]]></content>
         <author>
             <name>D&amp;J</name>
-            <uri>https://dejinlu.cn/</uri>
+            <uri>https://blog.zenidle.com/</uri>
         </author>
         <published>2023-08-13T04:24:44.000Z</published>
     </entry>
