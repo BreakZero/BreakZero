@@ -1,5 +1,4 @@
 User-agent: *
 Allow: /
-Disallow: /~partytown/
 
 Sitemap: https://blog.zenidle.com/sitemap-index.xml
